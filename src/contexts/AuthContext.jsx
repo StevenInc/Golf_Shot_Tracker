@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { formatPhoneNumber, validatePhoneNumber } from '../lib/phoneUtils'
 
 const AuthContext = createContext({})
 
@@ -36,17 +37,47 @@ export const AuthProvider = ({ children }) => {
     return () => subscription.unsubscribe()
   }, [])
 
-  const signUp = async (email, password) => {
+  const signUpWithPhone = async (phone, password) => {
+    // Validate phone number format
+    const validationError = validatePhoneNumber(phone)
+    if (validationError) {
+      return { data: null, error: { message: validationError } }
+    }
+
+    // Format phone number to E.164 format
+    const formattedPhone = formatPhoneNumber(phone)
+
     const { data, error } = await supabase.auth.signUp({
-      email,
+      phone: formattedPhone,
       password,
     })
     return { data, error }
   }
 
-  const signIn = async (email, password) => {
+  const verifyOTP = async (phone, token) => {
+    // Format phone number to E.164 format
+    const formattedPhone = formatPhoneNumber(phone)
+
+    const { data, error } = await supabase.auth.verifyOtp({
+      phone: formattedPhone,
+      token,
+      type: 'sms',
+    })
+    return { data, error }
+  }
+
+  const signIn = async (phone, password) => {
+    // Validate phone number format
+    const validationError = validatePhoneNumber(phone)
+    if (validationError) {
+      return { data: null, error: { message: validationError } }
+    }
+
+    // Format phone number to E.164 format
+    const formattedPhone = formatPhoneNumber(phone)
+
     const { data, error } = await supabase.auth.signInWithPassword({
-      email,
+      phone: formattedPhone,
       password,
     })
     return { data, error }
@@ -57,9 +88,13 @@ export const AuthProvider = ({ children }) => {
     return { error }
   }
 
-  const resetPassword = async (email) => {
-    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+  const resendOTP = async (phone) => {
+    // Format phone number to E.164 format
+    const formattedPhone = formatPhoneNumber(phone)
+
+    const { data, error } = await supabase.auth.resend({
+      type: 'sms',
+      phone: formattedPhone,
     })
     return { data, error }
   }
@@ -68,10 +103,11 @@ export const AuthProvider = ({ children }) => {
     user,
     session,
     loading,
-    signUp,
+    signUpWithPhone,
+    verifyOTP,
     signIn,
     signOut,
-    resetPassword,
+    resendOTP,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

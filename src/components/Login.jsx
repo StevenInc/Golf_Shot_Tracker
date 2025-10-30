@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
+import { formatPhoneNumber, validatePhoneNumber } from '../lib/phoneUtils'
 
 export const Login = ({ onToggleMode }) => {
-  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -11,9 +12,17 @@ export const Login = ({ onToggleMode }) => {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
+
+    // Validate phone number format before submitting
+    const phoneValidationError = validatePhoneNumber(phone)
+    if (phoneValidationError) {
+      setError(phoneValidationError)
+      return
+    }
+
     setLoading(true)
 
-    const { error } = await signIn(email, password)
+    const { error } = await signIn(phone, password)
     if (error) {
       setError(error.message)
     }
@@ -31,17 +40,29 @@ export const Login = ({ onToggleMode }) => {
           </div>
         )}
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Email
+          <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Phone Number
           </label>
           <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            id="phone"
+            type="tel"
+            value={phone}
+            onChange={(e) => {
+              const input = e.target.value
+              setPhone(input)
+            }}
+            onBlur={(e) => {
+              // Format phone number when user leaves the field
+              const formatted = formatPhoneNumber(e.target.value)
+              setPhone(formatted)
+            }}
             required
+            placeholder="+12345678901"
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            Include country code (e.g., +1 for US/Canada, +44 for UK)
+          </p>
         </div>
         <div>
           <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

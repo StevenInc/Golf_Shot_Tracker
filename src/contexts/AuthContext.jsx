@@ -99,6 +99,19 @@ export const AuthProvider = ({ children }) => {
     return { data, error }
   }
 
+  const updateProfile = async (profileData) => {
+    // Update user metadata with profile information
+    const { data, error } = await supabase.auth.updateUser({
+      data: {
+        first_name: profileData.firstName,
+        last_name: profileData.lastName,
+        nick_name: profileData.nickName,
+        email: profileData.email,
+      },
+    })
+    return { data, error }
+  }
+
   const value = {
     user,
     session,
@@ -108,6 +121,7 @@ export const AuthProvider = ({ children }) => {
     signIn,
     signOut,
     resendOTP,
+    updateProfile,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -7,11 +7,16 @@ export const SignUp = ({ onToggleMode }) => {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [otp, setOtp] = useState('')
-  const [step, setStep] = useState('phone') // 'phone' or 'otp'
+  const [step, setStep] = useState('phone') // 'phone', 'otp', or 'profile'
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
   const [smsConsent, setSmsConsent] = useState(false)
-  const { signUpWithPhone, verifyOTP, resendOTP } = useAuth()
+  // Profile fields
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [nickName, setNickName] = useState('')
+  const [email, setEmail] = useState('')
+  const { signUpWithPhone, verifyOTP, resendOTP, updateProfile } = useAuth()
 
   const handlePhoneSubmit = async (e) => {
     e.preventDefault()
@@ -68,7 +73,55 @@ export const SignUp = ({ onToggleMode }) => {
       setError(error.message)
       setLoading(false)
     } else {
-      // OTP verified, user will be automatically signed in
+      // OTP verified, move to profile step
+      setStep('profile')
+      setLoading(false)
+    }
+  }
+
+  const handleProfileSubmit = async (e) => {
+    e.preventDefault()
+    setError(null)
+
+    // Validate required fields
+    if (!firstName.trim()) {
+      setError('First name is required')
+      return
+    }
+    if (!lastName.trim()) {
+      setError('Last name is required')
+      return
+    }
+    if (!nickName.trim()) {
+      setError('Nick name is required')
+      return
+    }
+    if (!email.trim()) {
+      setError('Email is required')
+      return
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(email)) {
+      setError('Please enter a valid email address')
+      return
+    }
+
+    setLoading(true)
+
+    const { error } = await updateProfile({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      nickName: nickName.trim(),
+      email: email.trim(),
+    })
+
+    if (error) {
+      setError(error.message)
+      setLoading(false)
+    } else {
+      // Profile updated successfully, user is now signed in
       // The AuthContext will handle the state change
     }
   }
@@ -83,6 +136,89 @@ export const SignUp = ({ onToggleMode }) => {
       setError(null)
     }
     setLoading(false)
+  }
+
+  if (step === 'profile') {
+    return (
+      <div className="w-full max-w-md mx-auto">
+        <h2 className="text-2xl font-bold mb-6 text-gray-900 dark:text-gray-100">Complete Your Profile</h2>
+        <div className="mb-4 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+          <p className="text-sm text-gray-700 dark:text-gray-300">
+            Please provide some additional information to complete your account setup.
+          </p>
+        </div>
+        <form onSubmit={handleProfileSubmit} className="space-y-4">
+          {error && (
+            <div className="p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+              {error}
+            </div>
+          )}
+          <div>
+            <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              First Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="firstName"
+              type="text"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              required
+              placeholder="John"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Last Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="lastName"
+              type="text"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              required
+              placeholder="Doe"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label htmlFor="nickName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Nick Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="nickName"
+              type="text"
+              value={nickName}
+              onChange={(e) => setNickName(e.target.value)}
+              required
+              placeholder="Johnny"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Email Address <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="john.doe@example.com"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {loading ? 'Completing...' : 'Complete Sign Up'}
+          </button>
+        </form>
+      </div>
+    )
   }
 
   if (step === 'otp') {

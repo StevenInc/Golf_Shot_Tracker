@@ -102,20 +102,25 @@ export const AuthProvider = ({ children }) => {
     return { data, error }
   }
 
-  const signIn = async (phone, password) => {
-    // Validate phone number format
-    const validationError = validatePhoneNumber(phone)
-    if (validationError) {
-      return { data: null, error: { message: validationError } }
+  const signIn = async (identifier, password, loginType = 'phone') => {
+    let authParams = {}
+
+    if (loginType === 'phone') {
+      // Validate phone number format
+      const validationError = validatePhoneNumber(identifier)
+      if (validationError) {
+        return { data: null, error: { message: validationError } }
+      }
+
+      // Format phone number to E.164 format
+      const formattedPhone = formatPhoneNumber(identifier)
+      authParams = { phone: formattedPhone, password }
+    } else {
+      // Email login
+      authParams = { email: identifier, password }
     }
 
-    // Format phone number to E.164 format
-    const formattedPhone = formatPhoneNumber(phone)
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-      phone: formattedPhone,
-      password,
-    })
+    const { data, error } = await supabase.auth.signInWithPassword(authParams)
 
     // Fetch profile after successful sign in
     if (!error && data?.user) {
@@ -150,6 +155,76 @@ export const AuthProvider = ({ children }) => {
     const formattedPhone = profileData.phone
       ? formatPhoneNumber(profileData.phone)
       : user.phone
+
+    // Check if email has changed or needs to be set
+    const currentEmail = user.email?.trim() || ''
+    const newEmail = profileData.email?.trim() || ''
+    // Update if: email is provided AND (it's different OR user doesn't have an email yet)
+    const emailChanged = newEmail && (newEmail !== currentEmail || !currentEmail)
+
+    console.log('Email update check:', {
+      currentEmail: currentEmail || '(none)',
+      newEmail,
+      emailChanged,
+      userId: user.id,
+      hasCurrentEmail: !!currentEmail,
+    })
+
+    // If email changed or needs to be set, update it in auth.users table using admin API
+    if (emailChanged) {
+      // Get the current session token
+      const { data: { session: currentSession } } = await supabase.auth.getSession()
+
+      if (!currentSession?.access_token) {
+        console.error('No access token available')
+        return { data: null, error: { message: 'Unable to get authentication token' } }
+      }
+
+      try {
+        console.log('Calling API to update email...')
+        // Call the API endpoint to update email in auth.users table
+        const response = await fetch('/api/update-user-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentSession.access_token}`,
+          },
+          body: JSON.stringify({
+            userId: user.id,
+            email: newEmail,
+            emailConfirm: true, // Set to false if you want email confirmation
+          }),
+        })
+
+        console.log('API Response status:', response.status)
+
+        const result = await response.json()
+        console.log('API Response:', result)
+
+        if (!response.ok) {
+          console.error('API Error:', result.error)
+          return { data: null, error: { message: result.error || 'Failed to update email' } }
+        }
+
+        console.log('Email updated successfully in auth.users')
+
+        // Refresh the session to get updated user data
+        const { data: { session: updatedSession }, error: sessionError } = await supabase.auth.getSession()
+        if (sessionError) {
+          console.error('Error refreshing session:', sessionError)
+        }
+        if (updatedSession?.user) {
+          console.log('Updated user email:', updatedSession.user.email)
+          setUser(updatedSession.user)
+          setSession(updatedSession)
+        }
+      } catch (fetchError) {
+        console.error('Error calling update-user-email API:', fetchError)
+        return { data: null, error: { message: `Failed to update email: ${fetchError.message}` } }
+      }
+    } else {
+      console.log('Email not changed, skipping auth.users update')
+    }
 
     // Upsert profile data to user_profile table
     const { data, error } = await supabase

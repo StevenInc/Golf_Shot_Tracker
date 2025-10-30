@@ -69,6 +69,8 @@ npm run preview
 
 ```
 site/
+├── api/                 # Vercel serverless functions
+│   └── update-user-email.js
 ├── src/
 │   ├── components/       # React components
 │   ├── contexts/         # React contexts (Auth, Theme)
@@ -87,19 +89,56 @@ site/
 
 1. Push your code to GitHub
 2. Import your repository in Vercel
-3. Add environment variables in Vercel dashboard:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
+3. Add environment variables in Vercel dashboard (see below)
 4. Deploy!
 
-The `vercel.json` file is already configured for optimal deployment.
+The `vercel.json` file is already configured for optimal deployment with serverless functions support.
+
+**For detailed Vercel setup instructions, see [VERCEL_SETUP.md](./VERCEL_SETUP.md)**
+
+### Local Development with Serverless Functions
+
+To test API routes locally:
+
+```bash
+npm run dev:vercel
+```
+
+This uses Vercel CLI to run both the frontend and serverless functions locally.
 
 ## Environment Variables
 
+### Frontend (Client-side)
 | Variable | Description |
 |----------|-------------|
 | `VITE_SUPABASE_URL` | Your Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Your Supabase anonymous/public key |
+
+### Backend (Serverless Functions)
+| Variable | Description |
+|----------|-------------|
+| `SUPABASE_URL` | Your Supabase project URL (same as VITE_SUPABASE_URL) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Your Supabase service role key (⚠️ **SECRET** - server-side only) |
+
+**Note:** The service role key should NEVER be exposed to the client. It's only used in serverless functions.
+
+## API Endpoints
+
+### `/api/update-user-email`
+Serverless function to update user email in `auth.users` table.
+
+- **Method:** POST
+- **Headers:**
+  - `Content-Type: application/json`
+  - `Authorization: Bearer <user-access-token>`
+- **Body:**
+  ```json
+  {
+    "userId": "user-uuid",
+    "email": "new.email@example.com",
+    "emailConfirm": true
+  }
+  ```
 
 ## License
 

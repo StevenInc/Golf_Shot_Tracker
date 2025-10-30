@@ -3,35 +3,62 @@ import { useAuth } from '../contexts/AuthContext'
 import { formatPhoneNumber, validatePhoneNumber } from '../lib/phoneUtils'
 
 export const Login = ({ onToggleMode }) => {
+  const [loginType, setLoginType] = useState('phone') // 'phone' or 'email'
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
   const { signIn } = useAuth()
 
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!email || !email.trim()) {
+      return 'Email is required'
+    }
+    if (!emailRegex.test(email.trim())) {
+      return 'Please enter a valid email address'
+    }
+    return null
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
 
-    // Format phone number first (automatically adds +1 if no country code)
-    const formattedPhone = formatPhoneNumber(phone)
-    setPhone(formattedPhone)
+    if (loginType === 'phone') {
+      // Format phone number first (automatically adds +1 if no country code)
+      const formattedPhone = formatPhoneNumber(phone)
+      setPhone(formattedPhone)
 
-    // Validate phone number format before submitting
-    const phoneValidationError = validatePhoneNumber(formattedPhone)
-    if (phoneValidationError) {
-      setError(phoneValidationError)
-      return
+      // Validate phone number format before submitting
+      const phoneValidationError = validatePhoneNumber(formattedPhone)
+      if (phoneValidationError) {
+        setError(phoneValidationError)
+        return
+      }
+
+      setLoading(true)
+      const { error } = await signIn(formattedPhone, password, 'phone')
+      if (error) {
+        setError(error.message)
+      }
+      setLoading(false)
+    } else {
+      // Email validation
+      const emailValidationError = validateEmail(email)
+      if (emailValidationError) {
+        setError(emailValidationError)
+        return
+      }
+
+      setLoading(true)
+      const { error } = await signIn(email.trim(), password, 'email')
+      if (error) {
+        setError(error.message)
+      }
+      setLoading(false)
     }
-
-    setLoading(true)
-
-    const { error } = await signIn(formattedPhone, password)
-    if (error) {
-      setError(error.message)
-    }
-
-    setLoading(false)
   }
 
   return (
@@ -43,31 +70,92 @@ export const Login = ({ onToggleMode }) => {
             {error}
           </div>
         )}
+
+        {/* Login Type Selection */}
         <div>
-          <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Phone Number
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Sign in with:
           </label>
-          <input
-            id="phone"
-            type="tel"
-            value={phone}
-            onChange={(e) => {
-              const input = e.target.value
-              setPhone(input)
-            }}
-            onBlur={(e) => {
-              // Format phone number when user leaves the field
-              const formatted = formatPhoneNumber(e.target.value)
-              setPhone(formatted)
-            }}
-            required
-            placeholder="+12345678901"
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            Country code optional (defaults to +1 for US/Canada). Include for other countries (e.g., +44 for UK)
-          </p>
+          <div className="flex gap-4">
+            <label className="flex items-center">
+              <input
+                type="radio"
+                name="loginType"
+                value="phone"
+                checked={loginType === 'phone'}
+                onChange={(e) => {
+                  setLoginType(e.target.value)
+                  setError(null)
+                  setEmail('')
+                }}
+                className="mr-2"
+              />
+              <span className="text-sm text-gray-700 dark:text-gray-300">Phone</span>
+            </label>
+            <label className="flex items-center">
+              <input
+                type="radio"
+                name="loginType"
+                value="email"
+                checked={loginType === 'email'}
+                onChange={(e) => {
+                  setLoginType(e.target.value)
+                  setError(null)
+                  setPhone('')
+                }}
+                className="mr-2"
+              />
+              <span className="text-sm text-gray-700 dark:text-gray-300">Email</span>
+            </label>
+          </div>
         </div>
+
+        {/* Phone Input */}
+        {loginType === 'phone' && (
+          <div>
+            <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Phone Number
+            </label>
+            <input
+              id="phone"
+              type="tel"
+              value={phone}
+              onChange={(e) => {
+                const input = e.target.value
+                setPhone(input)
+              }}
+              onBlur={(e) => {
+                // Format phone number when user leaves the field
+                const formatted = formatPhoneNumber(e.target.value)
+                setPhone(formatted)
+              }}
+              required
+              placeholder="+12345678901"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              Country code optional (defaults to +1 for US/Canada). Include for other countries (e.g., +44 for UK)
+            </p>
+          </div>
+        )}
+
+        {/* Email Input */}
+        {loginType === 'email' && (
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Email Address
+            </label>
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="example@email.com"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        )}
         <div>
           <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             Password

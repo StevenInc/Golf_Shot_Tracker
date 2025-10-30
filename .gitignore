@@ -31,3 +31,4 @@ dist-ssr
 # PWA files (generated)
 sw.js
 workbox-*.js
+.vercel

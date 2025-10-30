@@ -10,6 +10,7 @@ export const SignUp = ({ onToggleMode }) => {
   const [step, setStep] = useState('phone') // 'phone' or 'otp'
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [smsConsent, setSmsConsent] = useState(false)
   const { signUpWithPhone, verifyOTP, resendOTP } = useAuth()
 
   const handlePhoneSubmit = async (e) => {
@@ -30,6 +31,11 @@ export const SignUp = ({ onToggleMode }) => {
     const phoneValidationError = validatePhoneNumber(phone)
     if (phoneValidationError) {
       setError(phoneValidationError)
+      return
+    }
+
+    if (!smsConsent) {
+      setError('You must agree to receive text messages to continue')
       return
     }
 
@@ -203,6 +209,28 @@ export const SignUp = ({ onToggleMode }) => {
             minLength={6}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
+        </div>
+        <div>
+          <label className="flex items-start gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={smsConsent}
+              onChange={(e) => setSmsConsent(e.target.checked)}
+              required
+              className="mt-1 w-4 h-4 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800"
+            />
+            <span className="text-sm text-gray-700 dark:text-gray-300">
+              I agree to receive text messages from <strong>NMYSG</strong>.{' '}
+              <a
+                href="https://www.nevermissyourshotgolf.com/smsconsent"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                View terms
+              </a>
+            </span>
+          </label>
         </div>
         <button
           type="submit"

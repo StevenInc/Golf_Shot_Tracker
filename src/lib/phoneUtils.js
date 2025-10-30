@@ -33,34 +33,55 @@ export const isValidPhoneFormat = (phone) => {
  * Formats phone number to E.164 format
  * - Ensures it starts with +
  * - Removes all non-digit characters
+ * - Automatically adds +1 (US/Canada country code) if no country code is provided
  * - Validates the format
  */
 export const formatPhoneNumber = (phone) => {
   if (!phone) return ''
 
-  // Clean the phone number
+  // Clean the phone number (keeps digits and +)
   let cleaned = cleanPhoneNumber(phone)
 
   // Remove leading zeros that might be after country code
   cleaned = cleaned.replace(/^\+0+/, '+')
 
-  // If it doesn't start with +, add it
-  if (!cleaned.startsWith('+')) {
-    cleaned = '+' + cleaned
+  // Check if it starts with +
+  const hasPlus = cleaned.startsWith('+')
+
+  if (!hasPlus) {
+    // No country code - check what kind of number this is
+    const digitsOnly = cleaned.replace(/\+/g, '')
+    if (digitsOnly.length === 0) {
+      return ''
+    }
+    // 11 digits starting with 1: likely US number with country code but missing +
+    if (digitsOnly.length === 11 && digitsOnly.startsWith('1')) {
+      return '+' + digitsOnly
+    }
+    // 10 digits starting with 2-9: US number without country code - add +1
+    if (digitsOnly.length === 10 && /^[2-9]/.test(digitsOnly)) {
+      return '+1' + digitsOnly
+    }
+    // Any other digits: assume US and add +1
+    if (digitsOnly.length > 0) {
+      return '+1' + digitsOnly
+    }
+    return ''
   }
 
-  // Remove any extra + signs
-  cleaned = cleaned.replace(/\+/g, '')
-  cleaned = '+' + cleaned
+  // It has a +, check if it looks like it might be missing country code
+  const afterPlus = cleaned.substring(1)
 
-  // Additional validation: if it looks like it starts with country code but no +
-  // For US numbers that might just be 1234567890, we'll assume +1
-  if (cleaned.length >= 10 && cleaned.startsWith('+1') === false && /^\+[2-9]/.test(cleaned) === false) {
-    // Might be a US number without country code, but we'll let the user specify
-    // For now, just return the cleaned version
+  // If it's exactly 10 digits after the + and starts with 2-9, it's likely a US number missing the country code
+  if (afterPlus.length === 10 && /^[2-9]/.test(afterPlus)) {
+    return '+1' + afterPlus
   }
 
-  return cleaned
+  // Remove any extra + signs and ensure single +
+  let result = cleaned.replace(/\+/g, '')
+  result = '+' + result
+
+  return result
 }
 
 /**

@@ -13,8 +13,12 @@ export const Login = ({ onToggleMode }) => {
     e.preventDefault()
     setError(null)
 
+    // Format phone number first (automatically adds +1 if no country code)
+    const formattedPhone = formatPhoneNumber(phone)
+    setPhone(formattedPhone)
+
     // Validate phone number format before submitting
-    const phoneValidationError = validatePhoneNumber(phone)
+    const phoneValidationError = validatePhoneNumber(formattedPhone)
     if (phoneValidationError) {
       setError(phoneValidationError)
       return
@@ -22,7 +26,7 @@ export const Login = ({ onToggleMode }) => {
 
     setLoading(true)
 
-    const { error } = await signIn(phone, password)
+    const { error } = await signIn(formattedPhone, password)
     if (error) {
       setError(error.message)
     }
@@ -61,7 +65,7 @@ export const Login = ({ onToggleMode }) => {
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            Include country code (e.g., +1 for US/Canada, +44 for UK)
+            Country code optional (defaults to +1 for US/Canada). Include for other countries (e.g., +44 for UK)
           </p>
         </div>
         <div>

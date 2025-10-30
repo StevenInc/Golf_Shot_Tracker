@@ -142,3 +142,5 @@ if (error) {
 - react, react-dom - React framework
 - tailwindcss - Styling
 - vite-plugin-pwa - PWA support
+
+Do not use any chinese characters.

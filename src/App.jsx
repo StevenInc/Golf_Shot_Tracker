@@ -11,7 +11,7 @@ import { ThemeToggle } from './components/ThemeToggle'
 import { useState } from 'react'
 
 const AuthApp = () => {
-  const { user, loading } = useAuth()
+  const { user, profile, loading } = useAuth()
   const [isSignUp, setIsSignUp] = useState(false)
 
   if (loading) {
@@ -24,10 +24,10 @@ const AuthApp = () => {
 
   if (user) {
     // Check if user has completed profile setup
-    const hasProfileData = user.user_metadata?.first_name &&
-                          user.user_metadata?.last_name &&
-                          user.user_metadata?.nick_name &&
-                          user.user_metadata?.email
+    const hasProfileData = profile?.first_name &&
+                          profile?.last_name &&
+                          profile?.nick_name &&
+                          profile?.email
 
     // New users without profile data should go to /profile
     if (!hasProfileData) {

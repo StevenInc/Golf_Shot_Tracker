@@ -15,13 +15,38 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [session, setSession] = useState(null)
+  const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+
+  // Fetch user profile from user_profile table
+  const fetchProfile = async (userId) => {
+    if (!userId) {
+      setProfile(null)
+      return
+    }
+
+    const { data, error } = await supabase
+      .from('user_profile')
+      .select('*')
+      .eq('id', userId)
+      .single()
+
+    if (error && error.code !== 'PGRST116') {
+      // PGRST116 means no rows returned, which is ok for new users
+      console.error('Error fetching profile:', error)
+    } else {
+      setProfile(data)
+    }
+  }
 
   useEffect(() => {
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
       setUser(session?.user ?? null)
+      if (session?.user) {
+        fetchProfile(session.user.id)
+      }
       setLoading(false)
     })
 
@@ -31,6 +56,11 @@ export const AuthProvider = ({ children }) => {
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session)
       setUser(session?.user ?? null)
+      if (session?.user) {
+        fetchProfile(session.user.id)
+      } else {
+        setProfile(null)
+      }
       setLoading(false)
     })
 
@@ -63,6 +93,12 @@ export const AuthProvider = ({ children }) => {
       token,
       type: 'sms',
     })
+
+    // Fetch profile after successful OTP verification
+    if (!error && data?.user) {
+      await fetchProfile(data.user.id)
+    }
+
     return { data, error }
   }
 
@@ -80,6 +116,12 @@ export const AuthProvider = ({ children }) => {
       phone: formattedPhone,
       password,
     })
+
+    // Fetch profile after successful sign in
+    if (!error && data?.user) {
+      await fetchProfile(data.user.id)
+    }
+
     return { data, error }
   }
 
@@ -100,21 +142,40 @@ export const AuthProvider = ({ children }) => {
   }
 
   const updateProfile = async (profileData) => {
-    // Update user metadata with profile information
-    const { data, error } = await supabase.auth.updateUser({
-      data: {
+    if (!user?.id) {
+      return { data: null, error: { message: 'User not authenticated' } }
+    }
+
+    // Format phone number if provided
+    const formattedPhone = profileData.phone
+      ? formatPhoneNumber(profileData.phone)
+      : user.phone
+
+    // Upsert profile data to user_profile table
+    const { data, error } = await supabase
+      .from('user_profile')
+      .upsert({
+        id: user.id,
         first_name: profileData.firstName,
         last_name: profileData.lastName,
         nick_name: profileData.nickName,
         email: profileData.email,
-      },
-    })
+        phone: formattedPhone,
+      })
+      .select()
+      .single()
+
+    if (!error && data) {
+      setProfile(data)
+    }
+
     return { data, error }
   }
 
   const value = {
     user,
     session,
+    profile,
     loading,
     signUpWithPhone,
     verifyOTP,
@@ -122,6 +183,7 @@ export const AuthProvider = ({ children }) => {
     signOut,
     resendOTP,
     updateProfile,
+    fetchProfile,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

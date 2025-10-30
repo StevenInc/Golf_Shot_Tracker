@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 
 export const ProfileForm = () => {
-  const { user, updateProfile } = useAuth()
+  const { user, profile, updateProfile } = useAuth()
+  const navigate = useNavigate()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [nickName, setNickName] = useState('')
@@ -11,15 +13,15 @@ export const ProfileForm = () => {
   const [success, setSuccess] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  // Load existing profile data when component mounts or user changes
+  // Load existing profile data when component mounts or profile changes
   useEffect(() => {
-    if (user?.user_metadata) {
-      setFirstName(user.user_metadata.first_name || '')
-      setLastName(user.user_metadata.last_name || '')
-      setNickName(user.user_metadata.nick_name || '')
-      setEmail(user.user_metadata.email || '')
+    if (profile) {
+      setFirstName(profile.first_name || '')
+      setLastName(profile.last_name || '')
+      setNickName(profile.nick_name || '')
+      setEmail(profile.email || '')
     }
-  }, [user])
+  }, [profile])
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault()
@@ -66,8 +68,10 @@ export const ProfileForm = () => {
     } else {
       setSuccess(true)
       setLoading(false)
-      // Clear success message after 3 seconds
-      setTimeout(() => setSuccess(false), 3000)
+      // Navigate to dashboard after successful save
+      setTimeout(() => {
+        navigate('/dashboard')
+      }, 1000)
     }
   }
 

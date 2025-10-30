@@ -1,10 +1,14 @@
-import { useState } from 'react'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { Login } from './components/Login'
 import { SignUp } from './components/SignUp'
 import { Dashboard } from './components/Dashboard'
+import { Profile } from './components/Profile'
+import { Layout } from './components/Layout'
+import { ProtectedRoute } from './components/ProtectedRoute'
 import { ThemeToggle } from './components/ThemeToggle'
+import { useState } from 'react'
 
 const AuthApp = () => {
   const { user, loading } = useAuth()
@@ -19,7 +23,19 @@ const AuthApp = () => {
   }
 
   if (user) {
-    return <Dashboard />
+    // Check if user has completed profile setup
+    const hasProfileData = user.user_metadata?.first_name &&
+                          user.user_metadata?.last_name &&
+                          user.user_metadata?.nick_name &&
+                          user.user_metadata?.email
+
+    // New users without profile data should go to /profile
+    if (!hasProfileData) {
+      return <Navigate to="/profile" replace />
+    }
+
+    // Existing users with profile data go to /dashboard
+    return <Navigate to="/dashboard" replace />
   }
 
   return (
@@ -43,7 +59,22 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <AuthApp />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<AuthApp />} />
+            <Route
+              element={
+                <ProtectedRoute>
+                  <Layout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/profile" element={<Profile />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>
   )

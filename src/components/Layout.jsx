@@ -1,10 +1,12 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { ThemeToggle } from './ThemeToggle'
 
 export const Layout = () => {
   const { signOut } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const isProfilePage = location.pathname === '/profile'
 
   const handleSignOut = async () => {
     await signOut()
@@ -20,18 +22,22 @@ export const Layout = () => {
               NMYSG
             </Link>
             <div className="flex items-center gap-4">
-              <Link
-                to="/dashboard"
-                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-              >
-                Dashboard
-              </Link>
-              <Link
-                to="/profile"
-                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-              >
-                Profile
-              </Link>
+              {!isProfilePage && (
+                <>
+                  <Link
+                    to="/dashboard"
+                    className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                  >
+                    Dashboard
+                  </Link>
+                  <Link
+                    to="/profile"
+                    className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                  >
+                    Profile
+                  </Link>
+                </>
+              )}
               <ThemeToggle />
               <button
                 onClick={handleSignOut}

@@ -44,8 +44,11 @@ export const Login = ({ onToggleMode }) => {
       const { error } = await signIn(formattedPhone, password, 'phone')
       if (error) {
         setError(error.message)
+        setLoading(false)
+      } else {
+        // Successful sign in, redirect to dashboard
+        navigate('/dashboard', { replace: true })
       }
-      setLoading(false)
     } else {
       // Email validation
       const emailValidationError = validateEmail(email)
@@ -58,8 +61,11 @@ export const Login = ({ onToggleMode }) => {
       const { error } = await signIn(email.trim(), password, 'email')
       if (error) {
         setError(error.message)
+        setLoading(false)
+      } else {
+        // Successful sign in, redirect to dashboard
+        navigate('/dashboard', { replace: true })
       }
-      setLoading(false)
     }
   }
 

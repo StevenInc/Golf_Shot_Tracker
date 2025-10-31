@@ -18,13 +18,13 @@ export const Dashboard = () => {
         <div className="flex flex-col gap-3">
           <Link
             to="/eventSignup"
-            className="inline-block px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-center transition-colors"
+            className="w-full md:w-72 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-center transition-colors"
           >
             Event Signup
           </Link>
           <Link
             to="/purchaseHistory"
-            className="inline-block px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-center transition-colors"
+            className="w-full md:w-72 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-center transition-colors"
           >
             Purchase History
           </Link>

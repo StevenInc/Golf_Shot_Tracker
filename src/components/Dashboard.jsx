@@ -2,33 +2,32 @@ import { useAuth } from '../contexts/AuthContext'
 import { Link } from 'react-router-dom'
 
 export const Dashboard = () => {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
 
   return (
     <div>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-2xl font-bold mb-4 text-gray-900 dark:text-gray-100">
-          Welcome!
+          Welcome{profile?.nick_name ? `, ${profile.nick_name}` : ''}!
         </h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-2">
-          You're successfully logged in. This is your dashboard.
-        </p>
-        {user?.phone && (
-          <p className="text-sm text-gray-500 dark:text-gray-500">
-            Phone: {user.phone}
-          </p>
-        )}
       </div>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-gray-100">
-          Quick Links
+          Main Menu:
+            <Link
+              to="/eventSignup"
+              className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200"
+            >
+              Event Signup
+            </Link>
+            <Link
+              to="/purchaseHistory"
+              className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200"
+            >
+              Purchase History
+            </Link>
         </h3>
-        <Link
-          to="/profile"
-          className="inline-block px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
-        >
-          Update Profile
-        </Link>
+
       </div>
     </div>
   )

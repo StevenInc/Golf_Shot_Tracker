@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { formatPhoneNumber, validatePhoneNumber } from '../lib/phoneUtils'
 
@@ -10,6 +11,7 @@ export const Login = ({ onToggleMode }) => {
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
   const { signIn } = useAuth()
+  const navigate = useNavigate()
 
   const validateEmail = (email) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -157,9 +159,18 @@ export const Login = ({ onToggleMode }) => {
           </div>
         )}
         <div>
-          <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Password
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Password
+            </label>
+            <button
+              type="button"
+              onClick={() => navigate('/forgot-password')}
+              className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+            >
+              Forgot password?
+            </button>
+          </div>
           <input
             id="password"
             type="password"

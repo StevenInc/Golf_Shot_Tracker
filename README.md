@@ -119,8 +119,11 @@ This uses Vercel CLI to run both the frontend and serverless functions locally.
 |----------|-------------|
 | `SUPABASE_URL` | Your Supabase project URL (same as VITE_SUPABASE_URL) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Your Supabase service role key (⚠️ **SECRET** - server-side only) |
+| `RESEND_API_KEY` | Your Resend API key for sending emails (⚠️ **SECRET** - server-side only) |
+| `VITE_SITE_URL` | Your site URL for password reset links (e.g., `https://nmysg-v1.vercel.app/`) |
+| `SENDER_EMAIL` | Email address to send password reset emails from (e.g., `support@nevermissyourshotgold.com`) |
 
-**Note:** The service role key should NEVER be exposed to the client. It's only used in serverless functions.
+**Note:** The service role key and Resend API key should NEVER be exposed to the client. They're only used in serverless functions.
 
 ## API Endpoints
 

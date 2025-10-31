@@ -8,6 +8,8 @@ import { Profile } from './components/Profile'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { ThemeToggle } from './components/ThemeToggle'
+import { ForgotPassword } from './components/ForgotPassword'
+import { ResetPassword } from './components/ResetPassword'
 import { useState } from 'react'
 
 const AuthApp = () => {
@@ -62,6 +64,28 @@ function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<AuthApp />} />
+            <Route path="/forgot-password" element={
+              <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center p-4">
+                <div className="w-full max-w-md">
+                  <div className="flex justify-between items-center mb-8">
+                    <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">NMYSG</h1>
+                    <ThemeToggle />
+                  </div>
+                  <ForgotPassword />
+                </div>
+              </div>
+            } />
+            <Route path="/reset-password" element={
+              <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center p-4">
+                <div className="w-full max-w-md">
+                  <div className="flex justify-between items-center mb-8">
+                    <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">NMYSG</h1>
+                    <ThemeToggle />
+                  </div>
+                  <ResetPassword />
+                </div>
+              </div>
+            } />
             <Route
               element={
                 <ProtectedRoute>

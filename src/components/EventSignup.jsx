@@ -234,7 +234,18 @@ export const EventSignup = () => {
     if (!selfieFile || !user) return null
 
     try {
-      const fileExt = selfieFile.name.split('.').pop()
+      // Validate file type
+      if (!selfieFile.type.startsWith('image/')) {
+        throw new Error('File must be an image')
+      }
+
+      // Validate file size (max 5MB)
+      const maxSize = 5 * 1024 * 1024 // 5MB
+      if (selfieFile.size > maxSize) {
+        throw new Error('Image size must be less than 5MB')
+      }
+
+      const fileExt = selfieFile.name.split('.').pop() || 'jpg'
       const fileName = `${user.id}/${Date.now()}.${fileExt}`
       const filePath = `${fileName}`
 
@@ -243,20 +254,32 @@ export const EventSignup = () => {
         .from('selfies')
         .upload(filePath, selfieFile, {
           cacheControl: '3600',
-          upsert: false
+          upsert: false,
+          contentType: selfieFile.type || 'image/jpeg'
         })
 
-      if (error) throw error
+      if (error) {
+        console.error('Supabase upload error:', error)
+        throw new Error(`Failed to upload image: ${error.message}`)
+      }
+
+      if (!data?.path) {
+        throw new Error('Upload succeeded but no file path returned')
+      }
 
       // Get public URL
-      const { data: { publicUrl } } = supabase.storage
+      const { data: urlData } = supabase.storage
         .from('selfies')
-        .getPublicUrl(filePath)
+        .getPublicUrl(data.path)
 
-      return publicUrl
+      if (!urlData?.publicUrl) {
+        throw new Error('Failed to generate public URL for uploaded image')
+      }
+
+      return urlData.publicUrl
     } catch (err) {
       console.error('Error uploading selfie:', err)
-      throw new Error('Failed to upload selfie image')
+      throw err instanceof Error ? err : new Error('Failed to upload selfie image')
     }
   }
 

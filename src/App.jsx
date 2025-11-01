@@ -12,6 +12,8 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import { ThemeToggle } from './components/ThemeToggle'
 import { ForgotPassword } from './components/ForgotPassword'
 import { ResetPassword } from './components/ResetPassword'
+import { Register } from './components/Register'
+import { PaymentConfirmation } from './components/PaymentConfirmation'
 import { useState } from 'react'
 
 const AuthApp = () => {
@@ -88,6 +90,12 @@ function App() {
                 </div>
               </div>
             } />
+            <Route
+              element={<ProtectedRoute />}
+            >
+              <Route path="/register" element={<Register />} />
+              <Route path="/payment-confirmation" element={<PaymentConfirmation />} />
+            </Route>
             <Route
               element={
                 <ProtectedRoute>

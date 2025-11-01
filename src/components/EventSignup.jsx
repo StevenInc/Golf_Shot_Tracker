@@ -1,7 +1,349 @@
+import { useState, useEffect, useRef } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { supabase } from '../lib/supabase'
 
 export const EventSignup = () => {
-  const { profile } = useAuth()
+  const { user, profile } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const fileInputRef = useRef(null)
+  const videoRef = useRef(null)
+  const canvasRef = useRef(null)
+  const streamRef = useRef(null)
+
+  // Callback ref to set up video when element is mounted
+  const setVideoRef = (element) => {
+    videoRef.current = element
+    if (element && streamRef.current) {
+      console.log('Video element mounted, setting stream')
+      element.srcObject = streamRef.current
+      element.play()
+        .then(() => console.log('Video started playing'))
+        .catch(err => console.error('Error playing video:', err))
+    }
+  }
+
+  const [courses, setCourses] = useState([])
+  const [events, setEvents] = useState([])
+  const [selectedCourseId, setSelectedCourseId] = useState('')
+  const [selectedEventId, setSelectedEventId] = useState('')
+  const [nickname, setNickname] = useState('')
+  const [selfieImageUrl, setSelfieImageUrl] = useState(null)
+  const [selfieFile, setSelfieFile] = useState(null)
+  const [isCameraOpen, setIsCameraOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+  const [loadingCourses, setLoadingCourses] = useState(true)
+  const [loadingEvents, setLoadingEvents] = useState(false)
+
+  // Load user's nickname from profile
+  useEffect(() => {
+    if (profile?.nick_name) {
+      setNickname(profile.nick_name)
+    }
+  }, [profile])
+
+  // Check for error message from location state
+  useEffect(() => {
+    if (location.state?.error) {
+      setError(location.state.error)
+      // Clear the state to avoid showing error on next visit
+      window.history.replaceState({}, document.title)
+    }
+  }, [location.state])
+
+  // Load courses on mount
+  useEffect(() => {
+    loadCourses()
+  }, [])
+
+  // Load events when course is selected
+  useEffect(() => {
+    if (selectedCourseId) {
+      loadEvents(selectedCourseId)
+      setSelectedEventId('') // Reset event selection
+    } else {
+      setEvents([])
+    }
+  }, [selectedCourseId])
+
+  const loadCourses = async () => {
+    try {
+      setLoadingCourses(true)
+      const { data, error } = await supabase
+        .from('course')
+        .select('*')
+        .order('name')
+
+      if (error) throw error
+      setCourses(data || [])
+    } catch (err) {
+      console.error('Error loading courses:', err)
+      setError('Failed to load courses. Please refresh the page.')
+    } finally {
+      setLoadingCourses(false)
+    }
+  }
+
+  const loadEvents = async (courseId) => {
+    try {
+      setLoadingEvents(true)
+      const { data, error } = await supabase
+        .from('events')
+        .select('*')
+        .eq('course_id', courseId)
+        .order('name')
+
+      if (error) throw error
+      setEvents(data || [])
+    } catch (err) {
+      console.error('Error loading events:', err)
+      setError('Failed to load events. Please try again.')
+    } finally {
+      setLoadingEvents(false)
+    }
+  }
+
+  const handleSelfieClick = () => {
+    // Launch front camera
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices
+        .getUserMedia({
+          video: {
+            facingMode: 'user', // Front camera
+            width: { ideal: 640 },
+            height: { ideal: 480 }
+          }
+        })
+        .then((stream) => {
+          console.log('Camera stream obtained:', stream)
+          streamRef.current = stream
+          setIsCameraOpen(true)
+        })
+        .catch((err) => {
+          console.error('Error accessing camera:', err)
+          setError('Unable to access camera. Please check permissions.')
+          // Fallback to file input
+          fileInputRef.current?.click()
+        })
+    } else {
+      // Fallback to file input if camera API not available
+      fileInputRef.current?.click()
+    }
+  }
+
+  // Set up video stream when modal opens and video element is ready
+  useEffect(() => {
+    if (isCameraOpen && streamRef.current) {
+      // Use requestAnimationFrame to ensure DOM is updated
+      const setupVideo = () => {
+        if (videoRef.current && streamRef.current) {
+          console.log('Setting up video element with stream')
+          const video = videoRef.current
+          const stream = streamRef.current
+
+          video.srcObject = stream
+
+          // Ensure video plays
+          video.play()
+            .then(() => {
+              console.log('Video is playing')
+            })
+            .catch(err => {
+              console.error('Error playing video:', err)
+              setError('Unable to start camera stream. Please try again.')
+            })
+        } else {
+          console.log('Video element or stream not ready:', {
+            videoReady: !!videoRef.current,
+            streamReady: !!streamRef.current
+          })
+        }
+      }
+
+      // Try immediately first
+      requestAnimationFrame(() => {
+        setupVideo()
+        // If that didn't work, try again after a short delay
+        setTimeout(setupVideo, 100)
+      })
+    }
+  }, [isCameraOpen])
+
+  // Handle video loaded metadata
+  const handleVideoLoadedMetadata = () => {
+    console.log('Video metadata loaded')
+    if (videoRef.current && streamRef.current) {
+      // Ensure video is playing
+      videoRef.current.play().catch(err => {
+        console.error('Error playing video after metadata loaded:', err)
+      })
+    }
+  }
+
+  // Handle video can play event
+  const handleVideoCanPlay = () => {
+    console.log('Video can play')
+  }
+
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current
+      const canvas = canvasRef.current
+      const context = canvas.getContext('2d')
+
+      canvas.width = video.videoWidth
+      canvas.height = video.videoHeight
+      context.drawImage(video, 0, 0)
+
+      canvas.toBlob((blob) => {
+        if (blob) {
+          const file = new File([blob], `selfie-${Date.now()}.jpg`, { type: 'image/jpeg' })
+          setSelfieFile(file)
+          setSelfieImageUrl(URL.createObjectURL(blob))
+        }
+      }, 'image/jpeg', 0.9)
+
+      // Stop camera stream
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop())
+        streamRef.current = null
+      }
+      setIsCameraOpen(false)
+    }
+  }
+
+  const cancelCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop())
+      streamRef.current = null
+    }
+    setIsCameraOpen(false)
+  }
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      setSelfieFile(file)
+      setSelfieImageUrl(URL.createObjectURL(file))
+    }
+  }
+
+  const uploadSelfie = async () => {
+    if (!selfieFile || !user) return null
+
+    try {
+      const fileExt = selfieFile.name.split('.').pop()
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`
+      const filePath = `${fileName}`
+
+      // Upload to Supabase storage
+      const { data, error } = await supabase.storage
+        .from('selfies')
+        .upload(filePath, selfieFile, {
+          cacheControl: '3600',
+          upsert: false
+        })
+
+      if (error) throw error
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('selfies')
+        .getPublicUrl(filePath)
+
+      return publicUrl
+    } catch (err) {
+      console.error('Error uploading selfie:', err)
+      throw new Error('Failed to upload selfie image')
+    }
+  }
+
+  const handleRegister = async (e) => {
+    e.preventDefault()
+    setError(null)
+    setLoading(true)
+
+    // Validation
+    if (!selectedCourseId) {
+      setError('Please select a course')
+      setLoading(false)
+      return
+    }
+
+    if (!selectedEventId) {
+      setError('Please select an event')
+      setLoading(false)
+      return
+    }
+
+    if (!nickname.trim()) {
+      setError('Please enter your nickname')
+      setLoading(false)
+      return
+    }
+
+    const selectedEvent = events.find(e => e.id === selectedEventId)
+    if (!selectedEvent) {
+      setError('Selected event not found')
+      setLoading(false)
+      return
+    }
+
+    try {
+      // Upload selfie if provided
+      let imageUrl = null
+      if (selfieFile) {
+        imageUrl = await uploadSelfie()
+      }
+
+      // Create registration record
+      const { data: registrationData, error: regError } = await supabase
+        .from('event_registrations')
+        .insert({
+          user_id: user.id,
+          event_id: selectedEventId,
+          course_id: selectedCourseId,
+          nickname: nickname.trim(),
+          selfie_image_url: imageUrl,
+          payment_status: 'pending'
+        })
+        .select()
+        .single()
+
+      if (regError) throw regError
+
+      // Navigate to register/payment page with data
+      navigate('/register', {
+        state: {
+          registrationId: registrationData.id,
+          courseName: courses.find(c => c.id === selectedCourseId)?.name || '',
+          eventName: selectedEvent.name,
+          eventPrice: selectedEvent.price,
+          nickname: nickname.trim(),
+          selfieImageUrl: imageUrl
+        }
+      })
+    } catch (err) {
+      console.error('Registration error:', err)
+      setError(err.message || 'Failed to register for event. Please try again.')
+      setLoading(false)
+    }
+  }
+
+  // Cleanup camera stream on unmount or when modal closes
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop())
+        streamRef.current = null
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null
+      }
+    }
+  }, [])
 
   return (
     <div>
@@ -9,18 +351,171 @@ export const EventSignup = () => {
         <h2 className="text-2xl font-bold mb-4 text-gray-900 dark:text-gray-100">
           Event Signup
         </h2>
-        <p className="text-gray-600 dark:text-gray-400">
-          Welcome{profile?.nick_name ? `, ${profile.nick_name}` : ''}! This is where you can sign up for events.
-        </p>
+
+        <form onSubmit={handleRegister} className="space-y-4">
+          <div className="flex flex-col md:flex-row gap-6">
+            {/* Selfie Upload Area */}
+            <div className="flex-shrink-0">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Selfie
+              </label>
+              <div
+                onClick={handleSelfieClick}
+                className="w-32 h-32 rounded-full bg-gray-200 dark:bg-gray-700 border-2 border-gray-300 dark:border-gray-600 cursor-pointer hover:border-blue-500 dark:hover:border-blue-600 transition-colors flex items-center justify-center overflow-hidden"
+              >
+                {selfieImageUrl ? (
+                  <img
+                    src={selfieImageUrl}
+                    alt="Selfie preview"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="text-center p-2">
+                    <svg className="w-8 h-8 mx-auto text-gray-400 dark:text-gray-500 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">Click to add</p>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Click here to add your selfie, used by the NMYSG cameras
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                capture="user"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </div>
+
+            {/* Form Fields */}
+            <div className="flex-1 space-y-4">
+              <div>
+                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  FirstName
+                </label>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {profile?.first_name || 'Not set'}
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="courseName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Course Name
+                </label>
+                <select
+                  id="courseName"
+                  value={selectedCourseId}
+                  onChange={(e) => setSelectedCourseId(e.target.value)}
+                  disabled={loadingCourses}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                  required
+                >
+                  <option value="">Select a course</option>
+                  {courses.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {course.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="eventName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Event Name
+                </label>
+                <select
+                  id="eventName"
+                  value={selectedEventId}
+                  onChange={(e) => setSelectedEventId(e.target.value)}
+                  disabled={!selectedCourseId || loadingEvents}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                  required
+                >
+                  <option value="">Select an event</option>
+                  {events.map((event) => (
+                    <option key={event.id} value={event.id}>
+                      {event.name} - ${event.price}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="nickname" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Nickname
+                </label>
+                <input
+                  id="nickname"
+                  type="text"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          {error && (
+            <div className="p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full md:w-auto px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {loading ? 'Processing...' : 'Register & Pay'}
+          </button>
+        </form>
       </div>
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-          Available Events
-        </h3>
-        <p className="text-gray-600 dark:text-gray-400">
-          Event listings will appear here.
-        </p>
-      </div>
+
+      {/* Camera Modal */}
+      {isCameraOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-gray-100">
+              Take Your Selfie
+            </h3>
+            <div className="relative mb-4">
+              <video
+                ref={setVideoRef}
+                autoPlay
+                playsInline
+                muted
+                onLoadedMetadata={handleVideoLoadedMetadata}
+                onCanPlay={handleVideoCanPlay}
+                className="w-full rounded-lg bg-gray-900"
+                style={{ transform: 'scaleX(-1)', minHeight: '300px' }} // Mirror effect
+              />
+              <canvas ref={canvasRef} className="hidden" />
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={capturePhoto}
+                className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
+              >
+                Capture
+              </button>
+              <button
+                type="button"
+                onClick={cancelCamera}
+                className="flex-1 px-4 py-2 bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100 font-medium rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

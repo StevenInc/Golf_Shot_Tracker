@@ -3,6 +3,8 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { Login } from './components/Login'
 import { SignUp } from './components/SignUp'
+import { Home } from './components/Home'
+import { Help } from './components/Help'
 import { Dashboard } from './components/Dashboard'
 import { Profile } from './components/Profile'
 import { EventSignup } from './components/EventSignup'
@@ -14,11 +16,40 @@ import { ForgotPassword } from './components/ForgotPassword'
 import { ResetPassword } from './components/ResetPassword'
 import { Register } from './components/Register'
 import { PaymentConfirmation } from './components/PaymentConfirmation'
-import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
-const AuthApp = () => {
+const LoginPage = () => {
+  const navigate = useNavigate()
+  return (
+    <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">NMYSG</h1>
+          <ThemeToggle />
+        </div>
+        <Login onToggleMode={() => navigate('/signup')} />
+      </div>
+    </div>
+  )
+}
+
+const SignUpPage = () => {
+  const navigate = useNavigate()
+  return (
+    <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">NMYSG</h1>
+          <ThemeToggle />
+        </div>
+        <SignUp onToggleMode={() => navigate('/login')} />
+      </div>
+    </div>
+  )
+}
+
+const HomeRedirect = () => {
   const { user, profile, loading } = useAuth()
-  const [isSignUp, setIsSignUp] = useState(false)
 
   if (loading) {
     return (
@@ -44,21 +75,7 @@ const AuthApp = () => {
     return <Navigate to="/dashboard" replace />
   }
 
-  return (
-    <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">NMYSG</h1>
-          <ThemeToggle />
-        </div>
-        {isSignUp ? (
-          <SignUp onToggleMode={() => setIsSignUp(false)} />
-        ) : (
-          <Login onToggleMode={() => setIsSignUp(true)} />
-        )}
-      </div>
-    </div>
-  )
+  return <Home />
 }
 
 function App() {
@@ -67,7 +84,11 @@ function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<AuthApp />} />
+            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/home" element={<Home />} />
+            <Route path="/help" element={<Help />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignUpPage />} />
             <Route path="/forgot-password" element={
               <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center p-4">
                 <div className="w-full max-w-md">

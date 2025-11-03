@@ -16,6 +16,7 @@ import { ForgotPassword } from './components/ForgotPassword'
 import { ResetPassword } from './components/ResetPassword'
 import { Register } from './components/Register'
 import { PaymentConfirmation } from './components/PaymentConfirmation'
+import { Payments } from './components/Payments'
 import { useNavigate } from 'react-router-dom'
 import logo from './assets/images/NMYSG_logo.png'
 
@@ -133,6 +134,7 @@ function App() {
             >
               <Route path="/register" element={<Register />} />
               <Route path="/payment-confirmation" element={<PaymentConfirmation />} />
+              <Route path="/payments" element={<Payments />} />
             </Route>
             <Route
               element={

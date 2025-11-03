@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 
 export const ProtectedRoute = ({ children }) => {
@@ -16,5 +16,7 @@ export const ProtectedRoute = ({ children }) => {
     return <Navigate to="/" replace />
   }
 
-  return children
+  // If used as a route element (with nested routes), use Outlet
+  // If used as a wrapper component, use children
+  return children ? children : <Outlet />
 }

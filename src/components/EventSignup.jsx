@@ -379,9 +379,10 @@ export const EventSignup = () => {
         registrationResult = data
       }
 
-      // Navigate to register/payment page with data
-      navigate('/register', {
+      // Navigate to payments page with registration data
+      navigate('/payments', {
         state: {
+          type: 'event',
           registrationId: registrationResult.id,
           courseName: courses.find(c => c.id === selectedCourseId)?.name || '',
           eventName: selectedEvent.name,

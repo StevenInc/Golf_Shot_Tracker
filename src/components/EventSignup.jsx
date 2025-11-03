@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
+import { CustomSelect } from './CustomSelect'
 
 export const EventSignup = () => {
   const { user, profile } = useAuth()
@@ -477,42 +478,36 @@ export const EventSignup = () => {
                 <label htmlFor="courseName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Course Name
                 </label>
-                <select
+                <CustomSelect
                   id="courseName"
                   value={selectedCourseId}
                   onChange={(e) => setSelectedCourseId(e.target.value)}
                   disabled={loadingCourses}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                  placeholder="Select a course"
                   required
-                >
-                  <option value="">Select a course</option>
-                  {courses.map((course) => (
-                    <option key={course.id} value={course.id}>
-                      {course.name}
-                    </option>
-                  ))}
-                </select>
+                  options={courses.map((course) => ({
+                    value: course.id,
+                    label: course.name
+                  }))}
+                />
               </div>
 
               <div>
                 <label htmlFor="eventName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Event Name
                 </label>
-                <select
+                <CustomSelect
                   id="eventName"
                   value={selectedEventId}
                   onChange={(e) => setSelectedEventId(e.target.value)}
                   disabled={!selectedCourseId || loadingEvents}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                  placeholder="Select an event"
                   required
-                >
-                  <option value="">Select an event</option>
-                  {events.map((event) => (
-                    <option key={event.id} value={event.id}>
-                      {event.name} - ${event.price}
-                    </option>
-                  ))}
-                </select>
+                  options={events.map((event) => ({
+                    value: event.id,
+                    label: `${event.name} - $${event.price}`
+                  }))}
+                />
               </div>
 
               <div>

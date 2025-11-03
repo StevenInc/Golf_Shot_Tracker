@@ -36,13 +36,15 @@ export const Register = () => {
       const paymentSuccess = Math.random() > 0.1
 
       if (paymentSuccess) {
+        const paymentIntentId = `pi_${Date.now()}`
+
         // Payment successful - update registration status in database
         if (registrationData.registrationId) {
           const { error: updateError } = await supabase
             .from('event_registrations')
             .update({
               payment_status: 'paid',
-              payment_intent_id: `pi_${Date.now()}`, // Placeholder for actual payment intent ID
+              payment_intent_id: paymentIntentId,
               updated_at: new Date().toISOString()
             })
             .eq('id', registrationData.registrationId)
@@ -50,6 +52,32 @@ export const Register = () => {
           if (updateError) {
             console.error('Error updating registration:', updateError)
             // Still navigate to confirmation, but log the error
+          } else {
+            // Fetch the registration to get course_id and event_id
+            const { data: registration, error: fetchError } = await supabase
+              .from('event_registrations')
+              .select('course_id, event_id')
+              .eq('id', registrationData.registrationId)
+              .single()
+
+            if (!fetchError && registration) {
+              // Insert payment history record
+              const { error: historyError } = await supabase
+                .from('payment_history')
+                .insert({
+                  user_id: user.id,
+                  course_id: registration.course_id,
+                  event_id: registration.event_id,
+                  payment_intent_id: paymentIntentId,
+                  amount_paid: registrationData.eventPrice || 0,
+                  payment_date: new Date().toISOString()
+                })
+
+              if (historyError) {
+                console.error('Error creating payment history:', historyError)
+                // Non-critical error - payment was successful, just log it
+              }
+            }
           }
         }
 

@@ -153,13 +153,15 @@ export const Payments = () => {
       const paymentSuccess = Math.random() > 0.1
 
       if (paymentSuccess) {
+        const paymentIntentId = `pi_${Date.now()}`
+
         // Payment successful - update registration status in database
         if (eventData.registrationId) {
           const { error: updateError } = await supabase
             .from('event_registrations')
             .update({
               payment_status: 'paid',
-              payment_intent_id: `pi_${Date.now()}`,
+              payment_intent_id: paymentIntentId,
               updated_at: new Date().toISOString()
             })
             .eq('id', eventData.registrationId)
@@ -167,6 +169,25 @@ export const Payments = () => {
           if (updateError) {
             console.error('Error updating registration:', updateError)
             // Still navigate to confirmation, but log the error
+          } else {
+            // Insert payment history record
+            if (eventData.courseId && eventData.eventId) {
+              const { error: historyError } = await supabase
+                .from('payment_history')
+                .insert({
+                  user_id: user.id,
+                  course_id: eventData.courseId,
+                  event_id: eventData.eventId,
+                  payment_intent_id: paymentIntentId,
+                  amount_paid: eventData.eventPrice || 0,
+                  payment_date: new Date().toISOString()
+                })
+
+              if (historyError) {
+                console.error('Error creating payment history:', historyError)
+                // Non-critical error - payment was successful, just log it
+              }
+            }
           }
         }
 

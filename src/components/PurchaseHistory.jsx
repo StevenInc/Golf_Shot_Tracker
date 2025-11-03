@@ -1,7 +1,74 @@
+import { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
+import { supabase } from '../lib/supabase'
 
 export const PurchaseHistory = () => {
-  const { profile } = useAuth()
+  const { profile, user } = useAuth()
+  const [payments, setPayments] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (user) {
+      loadPaymentHistory()
+    } else {
+      setLoading(false)
+    }
+  }, [user])
+
+  const loadPaymentHistory = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+
+      const { data, error: fetchError } = await supabase
+        .from('payment_history')
+        .select(`
+          id,
+          payment_intent_id,
+          amount_paid,
+          payment_date,
+          course!course_id (
+            id,
+            name
+          ),
+          events!event_id (
+            id,
+            name,
+            price
+          )
+        `)
+        .eq('user_id', user.id)
+        .order('payment_date', { ascending: false })
+
+      if (fetchError) throw fetchError
+
+      setPayments(data || [])
+    } catch (err) {
+      console.error('Error loading payment history:', err)
+      setError('Failed to load payment history. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const formatDate = (dateString) => {
+    const date = new Date(dateString)
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(amount)
+  }
 
   return (
     <div>
@@ -17,9 +84,71 @@ export const PurchaseHistory = () => {
         <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
           Your Purchases
         </h3>
-        <p className="text-gray-600 dark:text-gray-400">
-          Your purchase history will appear here.
-        </p>
+
+        {loading && (
+          <div className="text-center py-8">
+            <p className="text-gray-600 dark:text-gray-400">Loading payment history...</p>
+          </div>
+        )}
+
+        {error && (
+          <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+            {error}
+          </div>
+        )}
+
+        {!loading && !error && payments.length === 0 && (
+          <p className="text-gray-600 dark:text-gray-400">
+            You haven't made any purchases yet. Your purchase history will appear here once you complete a payment.
+          </p>
+        )}
+
+        {!loading && !error && payments.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Date
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Course
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Event
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Amount
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Payment ID
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                {payments.map((payment) => (
+                  <tr key={payment.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                      {formatDate(payment.payment_date)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                      {payment.course?.name || 'N/A'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                      {payment.events?.name || 'N/A'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
+                      {formatCurrency(payment.amount_paid)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 font-mono">
+                      {payment.payment_intent_id}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )

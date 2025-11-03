@@ -343,6 +343,8 @@ export const EventSignup = () => {
         state: {
           type: 'event',
           registrationId: registrationResult.id,
+          courseId: selectedCourseId,
+          eventId: selectedEventId,
           courseName: courses.find(c => c.id === selectedCourseId)?.name || '',
           eventName: selectedEvent.name,
           eventPrice: selectedEvent.price,

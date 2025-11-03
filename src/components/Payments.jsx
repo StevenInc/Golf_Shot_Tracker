@@ -172,7 +172,7 @@ export const Payments = () => {
 
         // Navigate to payment confirmation page
         navigate('/payment-confirmation', {
-          state: { registrationData: eventData }
+          state: eventData
         })
       } else {
         // Payment failed - update registration status if it exists

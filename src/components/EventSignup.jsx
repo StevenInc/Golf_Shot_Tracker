@@ -316,68 +316,27 @@ export const EventSignup = () => {
     }
 
     try {
-      // Check if user is already registered for this event
-      const { data: existingRegistration, error: checkError } = await supabase
-        .from('event_registrations')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('event_id', selectedEventId)
-        .maybeSingle()
-
-      if (checkError) throw checkError
-
-      // If already registered and paid, show error
-      if (existingRegistration && existingRegistration.payment_status === 'paid') {
-        setError('You have already registered and paid for this event.')
-        setLoading(false)
-        return
-      }
-
       // Upload selfie if provided
       let imageUrl = null
       if (selfieFile) {
         imageUrl = await uploadSelfie()
       }
 
-      // Update existing registration or insert new one
-      let registrationResult
-      if (existingRegistration) {
-        // Update existing registration
-        const { data, error: updateError } = await supabase
-          .from('event_registrations')
-          .update({
-            course_id: selectedCourseId,
-            nickname: nickname.trim(),
-            selfie_image_url: imageUrl,
-            // Preserve payment_status if already paid
-            payment_status: existingRegistration.payment_status === 'paid'
-              ? 'paid'
-              : 'pending'
-          })
-          .eq('id', existingRegistration.id)
-          .select()
-          .single()
+      // Always create a new registration (allow multiple purchases)
+      const { data: registrationResult, error: insertError } = await supabase
+        .from('event_registrations')
+        .insert({
+          user_id: user.id,
+          event_id: selectedEventId,
+          course_id: selectedCourseId,
+          nickname: nickname.trim(),
+          selfie_image_url: imageUrl,
+          payment_status: 'pending'
+        })
+        .select()
+        .single()
 
-        if (updateError) throw updateError
-        registrationResult = data
-      } else {
-        // Insert new registration
-        const { data, error: insertError } = await supabase
-          .from('event_registrations')
-          .insert({
-            user_id: user.id,
-            event_id: selectedEventId,
-            course_id: selectedCourseId,
-            nickname: nickname.trim(),
-            selfie_image_url: imageUrl,
-            payment_status: 'pending'
-          })
-          .select()
-          .single()
-
-        if (insertError) throw insertError
-        registrationResult = data
-      }
+      if (insertError) throw insertError
 
       // Navigate to payments page with registration data
       navigate('/payments', {
@@ -393,12 +352,7 @@ export const EventSignup = () => {
       })
     } catch (err) {
       console.error('Registration error:', err)
-      // Handle unique constraint error with a more user-friendly message
-      if (err.code === '23505' || err.message?.includes('unique constraint')) {
-        setError('You are already registered for this event.')
-      } else {
-        setError(err.message || 'Failed to register for event. Please try again.')
-      }
+      setError(err.message || 'Failed to register for event. Please try again.')
       setLoading(false)
     }
   }

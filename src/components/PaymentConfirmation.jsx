@@ -4,7 +4,8 @@ import { useNavigate, useLocation } from 'react-router-dom'
 export const PaymentConfirmation = () => {
   const navigate = useNavigate()
   const location = useLocation()
-  const registrationData = location.state
+  // Handle both nested and direct state structures
+  const registrationData = location.state?.registrationData || location.state
 
   useEffect(() => {
     if (!registrationData) {
@@ -29,19 +30,19 @@ export const PaymentConfirmation = () => {
             Payment Confirmed!
           </h2>
           <p className="text-gray-600 dark:text-gray-400">
-            Your registration for {registrationData.eventName} is complete.
+            Your registration for {registrationData.eventName || 'the event'} is complete.
           </p>
         </div>
 
         <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg text-left">
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Event</p>
-          <p className="text-gray-900 dark:text-gray-100 font-medium">{registrationData.eventName}</p>
+          <p className="text-gray-900 dark:text-gray-100 font-medium">{registrationData.eventName || 'N/A'}</p>
 
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 mt-3">Course</p>
-          <p className="text-gray-900 dark:text-gray-100 font-medium">{registrationData.courseName}</p>
+          <p className="text-gray-900 dark:text-gray-100 font-medium">{registrationData.courseName || 'N/A'}</p>
 
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 mt-3">Amount Paid</p>
-          <p className="text-gray-900 dark:text-gray-100 font-medium">${registrationData.eventPrice}</p>
+          <p className="text-gray-900 dark:text-gray-100 font-medium">${registrationData.eventPrice || '0.00'}</p>
         </div>
 
         <button

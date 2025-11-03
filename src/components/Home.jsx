@@ -49,28 +49,56 @@ export const Home = () => {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Random Image Section */}
-        <div className="mb-12">
-          <div className="relative w-full h-96 md:h-[500px] rounded-lg overflow-hidden">
-            <img
-              src={selectedImage.src}
-              alt={selectedImage.alt}
-              className="w-full h-full object-cover rounded-lg"
-              onError={(e) => {
-                // Fallback to placeholder if image doesn't exist
-                e.target.style.display = 'none'
-                e.target.parentElement.innerHTML = `
-                  <div class="flex items-center justify-center h-full bg-gray-200 dark:bg-gray-700 rounded-lg">
-                    <p class="text-gray-500 dark:text-gray-400 text-lg">${selectedImage.alt}</p>
-                  </div>
-                `
-              }}
-            />
-          </div>
-        </div>
+        {/* Layout for different screen sizes */}
+        <div className="flex flex-col md:flex-row xl:flex-col gap-6">
+          {/* Images Section */}
+          <div className="flex flex-col md:w-1/2 xl:w-full">
+            {/* Single random image - shown below 700px and above 1200px */}
+            <div className="mb-12 block xl:block md:hidden">
+              <div className="relative w-full h-96 md:h-[500px] rounded-lg overflow-hidden">
+                <img
+                  src={selectedImage.src}
+                  alt={selectedImage.alt}
+                  className="w-full h-full object-cover rounded-lg"
+                  onError={(e) => {
+                    // Fallback to placeholder if image doesn't exist
+                    e.target.style.display = 'none'
+                    e.target.parentElement.innerHTML = `
+                      <div class="flex items-center justify-center h-full bg-gray-200 dark:bg-gray-700 rounded-lg">
+                        <p class="text-gray-500 dark:text-gray-400 text-lg">${selectedImage.alt}</p>
+                      </div>
+                    `
+                  }}
+                />
+              </div>
+            </div>
 
-        {/* Navigation Links */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            {/* Two images - shown between 700px and 1200px */}
+            <div className="hidden md:flex xl:hidden flex-col gap-6">
+              {images.map((image, index) => (
+                <div key={index} className="relative w-full h-64 rounded-lg overflow-hidden">
+                  <img
+                    src={image.src}
+                    alt={image.alt}
+                    className="w-full h-full object-cover rounded-lg"
+                    onError={(e) => {
+                      // Fallback to placeholder if image doesn't exist
+                      e.target.style.display = 'none'
+                      e.target.parentElement.innerHTML = `
+                        <div class="flex items-center justify-center h-full bg-gray-200 dark:bg-gray-700 rounded-lg">
+                          <p class="text-gray-500 dark:text-gray-400 text-lg">${image.alt}</p>
+                        </div>
+                      `
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Navigation Links */}
+          <div className="md:w-1/2 xl:w-full">
+            <div className="grid grid-cols-1 md:grid-cols-1 xl:grid-cols-2 gap-6 max-w-4xl xl:mx-auto">
           <Link
             to="/signup"
             className="group relative bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg p-6 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
@@ -135,7 +163,7 @@ export const Home = () => {
 
           <Link
             to="/help"
-            className="group relative bg-gray-600 hover:bg-gray-700 text-white font-medium rounded-lg p-6 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
+            className={`group relative bg-gray-600 hover:bg-gray-700 text-white font-medium rounded-lg p-6 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl ${!enableJackpot ? 'col-span-1 xl:col-span-2' : ''}`}
           >
             <div className="flex items-center justify-between">
               <div>
@@ -152,6 +180,8 @@ export const Home = () => {
               </svg>
             </div>
           </Link>
+            </div>
+          </div>
         </div>
 
         {/* Additional content or footer can go here */}

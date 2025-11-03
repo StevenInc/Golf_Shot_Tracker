@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ThemeToggle } from './ThemeToggle'
+import logo from '../assets/images/NMYSG_logo.png'
 
 export const Help = () => {
   return (
@@ -8,8 +9,12 @@ export const Help = () => {
       <header className="bg-white dark:bg-gray-800 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex justify-between items-center">
-            <Link to="/" className="text-3xl font-bold text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400">
-              NMYSG
+            <Link to="/" className="flex items-center">
+              <img
+                src={logo}
+                alt="NMYSG Logo"
+                className="h-10 md:h-12 object-contain"
+              />
             </Link>
             <ThemeToggle />
           </div>

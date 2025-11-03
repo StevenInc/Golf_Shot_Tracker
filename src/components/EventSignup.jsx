@@ -403,7 +403,8 @@ export const EventSignup = () => {
                 )}
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Click here to add your selfie, used by the NMYSG cameras
+                <div>Click here to add your selfie,</div>
+                <div>used by the NMYSG cameras</div>
               </p>
               <input
                 ref={fileInputRef}

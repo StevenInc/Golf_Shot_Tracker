@@ -17,6 +17,7 @@ import { ResetPassword } from './components/ResetPassword'
 import { Register } from './components/Register'
 import { PaymentConfirmation } from './components/PaymentConfirmation'
 import { useNavigate } from 'react-router-dom'
+import logo from './assets/images/NMYSG_logo.png'
 
 const LoginPage = () => {
   const navigate = useNavigate()
@@ -24,7 +25,11 @@ const LoginPage = () => {
     <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">NMYSG</h1>
+          <img
+            src={logo}
+            alt="NMYSG Logo"
+            className="h-10 md:h-12 object-contain"
+          />
           <ThemeToggle />
         </div>
         <Login onToggleMode={() => navigate('/signup')} />
@@ -39,7 +44,11 @@ const SignUpPage = () => {
     <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">NMYSG</h1>
+          <img
+            src={logo}
+            alt="NMYSG Logo"
+            className="h-10 md:h-12 object-contain"
+          />
           <ThemeToggle />
         </div>
         <SignUp onToggleMode={() => navigate('/login')} />
@@ -93,7 +102,11 @@ function App() {
               <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center p-4">
                 <div className="w-full max-w-md">
                   <div className="flex justify-between items-center mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">NMYSG</h1>
+                    <img
+                      src={logo}
+                      alt="NMYSG Logo"
+                      className="h-10 md:h-12 object-contain"
+                    />
                     <ThemeToggle />
                   </div>
                   <ForgotPassword />
@@ -104,7 +117,11 @@ function App() {
               <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center p-4">
                 <div className="w-full max-w-md">
                   <div className="flex justify-between items-center mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">NMYSG</h1>
+                    <img
+                      src={logo}
+                      alt="NMYSG Logo"
+                      className="h-10 md:h-12 object-contain"
+                    />
                     <ThemeToggle />
                   </div>
                   <ResetPassword />

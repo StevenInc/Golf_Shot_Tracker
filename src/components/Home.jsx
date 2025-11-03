@@ -42,7 +42,7 @@ export const Home = () => {
               <img
                 src={nmysgLogo}
                 alt="NMYSG Logo"
-                className="h-10 md:h-12 object-contain"
+                className="h-16 md:h-12 object-contain"
               />
               <p className="text-xl md:text-sm text-gray-600 dark:text-gray-400 mt-1">Never Miss Your Shot Golf</p>
             </div>

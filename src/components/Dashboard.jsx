@@ -43,18 +43,44 @@ export const Dashboard = () => {
         <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
           Main Menu:
         </h3>
-        <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Link
             to="/eventSignup"
-            className="w-full md:w-72 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-center transition-colors"
+            className="group relative bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg p-6 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
           >
-            Event Signup
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xl font-bold mb-2">Event Signup</h3>
+                <p className="text-blue-100">Sign up for upcoming events</p>
+              </div>
+              <svg
+                className="w-8 h-8 transform group-hover:translate-x-1 transition-transform"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </div>
           </Link>
           <Link
             to="/purchaseHistory"
-            className="w-full md:w-72 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-center transition-colors"
+            className="group relative bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg p-6 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
           >
-            Purchase History
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xl font-bold mb-2">Purchase History</h3>
+                <p className="text-green-100">View your purchase history</p>
+              </div>
+              <svg
+                className="w-8 h-8 transform group-hover:translate-x-1 transition-transform"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </div>
           </Link>
         </div>
       </div>

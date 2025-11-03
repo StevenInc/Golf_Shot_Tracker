@@ -77,7 +77,8 @@ export const PurchaseHistory = () => {
           Purchase History
         </h2>
         <p className="text-gray-600 dark:text-gray-400">
-          Welcome{profile?.nick_name ? `, ${profile.nick_name}` : ''}! View your purchase history here.
+          Welcome{profile?.nick_name ? `, ${profile.nick_name}` : ''}!
+          <div>View your purchase history here.</div>
         </p>
       </div>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">

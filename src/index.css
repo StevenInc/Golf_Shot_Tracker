@@ -3,6 +3,17 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    position: relative;
+  }
+
   :root {
     @apply bg-white text-gray-900;
   }

@@ -315,32 +315,73 @@ export const EventSignup = () => {
     }
 
     try {
+      // Check if user is already registered for this event
+      const { data: existingRegistration, error: checkError } = await supabase
+        .from('event_registrations')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('event_id', selectedEventId)
+        .maybeSingle()
+
+      if (checkError) throw checkError
+
+      // If already registered and paid, show error
+      if (existingRegistration && existingRegistration.payment_status === 'paid') {
+        setError('You have already registered and paid for this event.')
+        setLoading(false)
+        return
+      }
+
       // Upload selfie if provided
       let imageUrl = null
       if (selfieFile) {
         imageUrl = await uploadSelfie()
       }
 
-      // Create registration record
-      const { data: registrationData, error: regError } = await supabase
-        .from('event_registrations')
-        .insert({
-          user_id: user.id,
-          event_id: selectedEventId,
-          course_id: selectedCourseId,
-          nickname: nickname.trim(),
-          selfie_image_url: imageUrl,
-          payment_status: 'pending'
-        })
-        .select()
-        .single()
+      // Update existing registration or insert new one
+      let registrationResult
+      if (existingRegistration) {
+        // Update existing registration
+        const { data, error: updateError } = await supabase
+          .from('event_registrations')
+          .update({
+            course_id: selectedCourseId,
+            nickname: nickname.trim(),
+            selfie_image_url: imageUrl,
+            // Preserve payment_status if already paid
+            payment_status: existingRegistration.payment_status === 'paid'
+              ? 'paid'
+              : 'pending'
+          })
+          .eq('id', existingRegistration.id)
+          .select()
+          .single()
 
-      if (regError) throw regError
+        if (updateError) throw updateError
+        registrationResult = data
+      } else {
+        // Insert new registration
+        const { data, error: insertError } = await supabase
+          .from('event_registrations')
+          .insert({
+            user_id: user.id,
+            event_id: selectedEventId,
+            course_id: selectedCourseId,
+            nickname: nickname.trim(),
+            selfie_image_url: imageUrl,
+            payment_status: 'pending'
+          })
+          .select()
+          .single()
+
+        if (insertError) throw insertError
+        registrationResult = data
+      }
 
       // Navigate to register/payment page with data
       navigate('/register', {
         state: {
-          registrationId: registrationData.id,
+          registrationId: registrationResult.id,
           courseName: courses.find(c => c.id === selectedCourseId)?.name || '',
           eventName: selectedEvent.name,
           eventPrice: selectedEvent.price,
@@ -350,7 +391,12 @@ export const EventSignup = () => {
       })
     } catch (err) {
       console.error('Registration error:', err)
-      setError(err.message || 'Failed to register for event. Please try again.')
+      // Handle unique constraint error with a more user-friendly message
+      if (err.code === '23505' || err.message?.includes('unique constraint')) {
+        setError('You are already registered for this event.')
+      } else {
+        setError(err.message || 'Failed to register for event. Please try again.')
+      }
       setLoading(false)
     }
   }
@@ -503,8 +549,8 @@ export const EventSignup = () => {
 
       {/* Camera Modal */}
       {isCameraOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-auto">
             <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-gray-100">
               Take Your Selfie
             </h3>

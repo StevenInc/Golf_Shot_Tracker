@@ -1,35 +1,29 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
   import { useAuth } from '../contexts/AuthContext'
   import { ThemeToggle } from './ThemeToggle'
-  import golferTeeOff from '../assets/images/homepage/golfer-tee-off.webp'
-  import golferPutting from '../assets/images/homepage/golfer-putting.webp'
+  import imgGolf201c1 from '../assets/images/homepage/IMG_golf_201c1.jpg'
+  import imgGolf202 from '../assets/images/homepage/IMG_golf_202.jpeg'
   import nmysgLogo from '../assets/images/NMYSG_logo.png'
 
 export const Home = () => {
   const { user } = useAuth()
-  const [currentImageIndex, setCurrentImageIndex] = useState(0)
 
   // Homepage images - imported so Vite can optimize them during build
   const images = [
     {
-      src: golferTeeOff,
-      alt: 'Golfer tee-off'
+      src: imgGolf201c1,
+      alt: 'Golf image 201c1'
     },
     {
-      src: golferPutting,
-      alt: 'Golfer putting ball'
+      src: imgGolf202,
+      alt: 'Golf image 202'
     }
   ]
 
-  // Rotate images every 5 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % images.length)
-    }, 5000)
-
-    return () => clearInterval(interval)
-  }, [images.length])
+  // Randomly select one image on page load
+  const [selectedImageIndex] = useState(() => Math.floor(Math.random() * images.length))
+  const selectedImage = images[selectedImageIndex]
 
   // If user is logged in, redirect logic is handled in App.jsx
   return (
@@ -53,47 +47,23 @@ export const Home = () => {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Rotating Images Section */}
+        {/* Random Image Section */}
         <div className="mb-12">
-          <div className="relative w-full h-96 md:h-[500px] rounded-lg overflow-hidden bg-gray-200 dark:bg-gray-700">
-            {images.map((image, index) => (
-              <div
-                key={index}
-                className={`absolute inset-0 transition-opacity duration-1000 ${
-                  index === currentImageIndex ? 'opacity-100' : 'opacity-0'
-                }`}
-              >
-                <img
-                  src={image.src}
-                  alt={image.alt}
-                  className="w-full h-full object-contain"
-                  onError={(e) => {
-                    // Fallback to placeholder if image doesn't exist
-                    e.target.style.display = 'none'
-                    e.target.parentElement.innerHTML = `
-                      <div class="flex items-center justify-center h-full bg-gray-200 dark:bg-gray-700">
-                        <p class="text-gray-500 dark:text-gray-400 text-lg">${image.alt}</p>
-                      </div>
-                    `
-                  }}
-                />
-              </div>
-            ))}
-            {/* Image indicator dots */}
-            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2">
-              {images.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => setCurrentImageIndex(index)}
-                  className={`w-2 h-2 rounded-full transition-all ${
-                    index === currentImageIndex
-                      ? 'bg-white w-8'
-                      : 'bg-white/50 hover:bg-white/75'
-                  }`}
-                  aria-label={`Go to image ${index + 1}`}
-                />
-              ))}
-            </div>
+          <div className="relative w-full h-96 md:h-[500px] rounded-lg overflow-hidden">
+            <img
+              src={selectedImage.src}
+              alt={selectedImage.alt}
+              className="w-full h-full object-cover rounded-lg"
+              onError={(e) => {
+                // Fallback to placeholder if image doesn't exist
+                e.target.style.display = 'none'
+                e.target.parentElement.innerHTML = `
+                  <div class="flex items-center justify-center h-full bg-gray-200 dark:bg-gray-700 rounded-lg">
+                    <p class="text-gray-500 dark:text-gray-400 text-lg">${selectedImage.alt}</p>
+                  </div>
+                `
+              }}
+            />
           </div>
         </div>
 

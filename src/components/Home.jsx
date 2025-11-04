@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { ThemeToggle } from './ThemeToggle'
 import imgGolf201c1 from '../assets/images/homepage/IMG_golf_201c1.jpg'
 import imgGolf202 from '../assets/images/homepage/IMG_golf_202.jpeg'
+import imgBouldersPar3 from '../assets/images/homepage/Boulders_Par_3.jpg'
 import nmysgLogo from '../assets/images/NMYSG_logo.png'
 
 const enableJackpot = true;
@@ -20,6 +21,10 @@ export const Home = () => {
     {
       src: imgGolf202,
       alt: 'Golf image 202'
+    },
+    {
+      src: imgBouldersPar3,
+      alt: 'Boulders Par 3'
     }
   ]
 

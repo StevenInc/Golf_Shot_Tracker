@@ -10,6 +10,7 @@ export const RefundForm = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(false)
+  const [refundReason, setRefundReason] = useState('')
   const [reason, setReason] = useState('')
 
   // Get payment data from route state
@@ -41,8 +42,13 @@ export const RefundForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
-    if (!reason.trim()) {
-      setError('Please provide a reason for the refund request')
+    if (!refundReason) {
+      setError('Please select a reason for the refund request')
+      return
+    }
+
+    if (refundReason === 'Other' && !reason.trim()) {
+      setError('Please provide additional details for your refund request')
       return
     }
 
@@ -63,7 +69,8 @@ export const RefundForm = () => {
           event_name: paymentData.events?.name || 'N/A',
           event_date: paymentData.payment_date,
           amount: paymentData.amount_paid,
-          reason: reason.trim(),
+          refund_reason: refundReason,
+          reason: refundReason === 'Other' ? reason.trim() : '',
           status: 'pending',
           created_at: new Date().toISOString()
         })
@@ -77,9 +84,6 @@ export const RefundForm = () => {
       }
 
       setSuccess(true)
-      setTimeout(() => {
-        navigate('/purchaseHistory')
-      }, 2000)
     } catch (err) {
       console.error('Error submitting refund request:', err)
       setError('Failed to submit refund request. Please try again.')
@@ -150,25 +154,46 @@ export const RefundForm = () => {
             </div>
           </div>
 
+          {/* Refund Reason Select */}
+          <div>
+            <label htmlFor="refundReason" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Reason for refund <span className="text-red-500">*</span>
+            </label>
+            <select
+              id="refundReason"
+              value={refundReason}
+              onChange={(e) => setRefundReason(e.target.value)}
+              required
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none cursor-pointer"
+            >
+              <option value="">Select a reason...</option>
+              <option value="Video Quality">Video Quality</option>
+              <option value="Photo Quality">Photo Quality</option>
+              <option value="Ambassador Issue">Ambassador Issue</option>
+              <option value="Weather">Weather</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
           {/* Reason Input */}
           <div>
             <label htmlFor="reason" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Reason for Refund <span className="text-red-500">*</span>
+              Additional Details {refundReason === 'Other' && <span className="text-red-500">*</span>}
             </label>
             <textarea
               id="reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              required
+              required={refundReason === 'Other'}
               rows={5}
-              placeholder="Please provide a detailed reason for your refund request..."
+              placeholder={refundReason === 'Other' ? 'Please provide additional details for your refund request...' : 'Optional: Provide any additional details about your refund request...'}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
             />
           </div>
 
           {success && (
             <div className="p-3 bg-green-100 dark:bg-green-900 border border-green-400 text-green-700 dark:text-green-300 rounded">
-              Refund request submitted successfully! Redirecting to purchase history...
+              Refund request submitted successfully! We will contact you by email.
             </div>
           )}
 

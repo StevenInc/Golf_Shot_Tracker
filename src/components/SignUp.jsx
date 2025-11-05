@@ -222,7 +222,11 @@ export const SignUp = ({ onToggleMode }) => {
               className="mt-1 w-4 h-4 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800"
             />
             <span className="text-sm text-gray-700 dark:text-gray-300">
-              I agree to receive text messages from <strong>NMYSG</strong>.{' '}
+
+              <div>I agree to receive text messages from</div>
+              <div><strong>Never Miss Your Shot Golf</strong>.</div>
+              <div>You will recieve a one time PIN number to register.</div>
+              <div>and a notification when your video is ready to view.</div>
               <a
                 href="https://www.nevermissyourshotgolf.com/smsconsent"
                 target="_blank"

@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 
 export const PurchaseHistory = () => {
   const { profile, user } = useAuth()
+  const navigate = useNavigate()
   const [payments, setPayments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -25,6 +27,8 @@ export const PurchaseHistory = () => {
         .from('payment_history')
         .select(`
           id,
+          course_id,
+          event_id,
           payment_intent_id,
           amount_paid,
           payment_date,
@@ -69,6 +73,26 @@ export const PurchaseHistory = () => {
       currency: 'USD'
     }).format(amount)
   }
+
+  const handleRefundClick = (payment) => {
+    navigate('/refund', { state: { paymentData: payment } })
+  }
+
+  // Refund icon SVG
+  const RefundIcon = () => (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      className="h-5 w-5"
+      viewBox="0 0 20 20"
+      fill="currentColor"
+    >
+      <path
+        fillRule="evenodd"
+        d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
+        clipRule="evenodd"
+      />
+    </svg>
+  )
 
   return (
     <div>
@@ -142,6 +166,16 @@ export const PurchaseHistory = () => {
                       </span>
                     </div>
                   </div>
+                  <div className="pt-3 border-t border-gray-200 dark:border-gray-600">
+                    <button
+                      onClick={() => handleRefundClick(payment)}
+                      className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
+                      title="Request Refund"
+                    >
+                      <RefundIcon />
+                      <span>Request Refund</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -166,6 +200,9 @@ export const PurchaseHistory = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Payment ID
                     </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
@@ -185,6 +222,15 @@ export const PurchaseHistory = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 font-mono">
                         {payment.payment_intent_id}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button
+                          onClick={() => handleRefundClick(payment)}
+                          className="inline-flex items-center justify-center p-2 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                          title="Request Refund"
+                        >
+                          <RefundIcon />
+                        </button>
                       </td>
                     </tr>
                   ))}

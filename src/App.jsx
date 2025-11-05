@@ -9,6 +9,7 @@ import { Dashboard } from './components/Dashboard'
 import { Profile } from './components/Profile'
 import { EventSignup } from './components/EventSignup'
 import { PurchaseHistory } from './components/PurchaseHistory'
+import { RefundForm } from './components/RefundForm'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { ThemeToggle } from './components/ThemeToggle'
@@ -147,6 +148,7 @@ function App() {
               <Route path="/profile" element={<Profile />} />
               <Route path="/eventSignup" element={<EventSignup />} />
               <Route path="/purchaseHistory" element={<PurchaseHistory />} />
+              <Route path="/refund" element={<RefundForm />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

@@ -1,7 +1,157 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { useTheme } from '../contexts/ThemeContext'
 import { supabase } from '../lib/supabase'
+import { loadStripe } from '@stripe/stripe-js'
+import {
+  Elements,
+  CardElement,
+  useStripe,
+  useElements
+} from '@stripe/react-stripe-js'
+
+// Initialize Stripe (using publishable key from environment)
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '')
+
+// Payment form component that uses Stripe Elements
+const PaymentForm = ({
+  amount,
+  isEventPayment,
+  eventData,
+  selectedPlan,
+  plans,
+  onSuccess,
+  onError
+}) => {
+  const stripe = useStripe()
+  const elements = useElements()
+  const { theme } = useTheme()
+  const [processing, setProcessing] = useState(false)
+  const [clientSecret, setClientSecret] = useState(null)
+  const [paymentIntentId, setPaymentIntentId] = useState(null)
+
+  useEffect(() => {
+    // Create payment intent when amount is available
+    if (amount && amount > 0) {
+      createPaymentIntent()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amount])
+
+  const createPaymentIntent = async () => {
+    try {
+      const response = await fetch('/api/create-payment-intent', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          amount: amount,
+          currency: 'usd',
+          metadata: {
+            paymentType: isEventPayment ? 'event' : 'membership',
+            ...(isEventPayment && eventData ? {
+              eventId: eventData.eventId,
+              courseId: eventData.courseId,
+              registrationId: eventData.registrationId,
+            } : {
+              planId: selectedPlan,
+            }),
+          },
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to create payment intent')
+      }
+
+      setClientSecret(data.clientSecret)
+      setPaymentIntentId(data.paymentIntentId)
+    } catch (err) {
+      console.error('Error creating payment intent:', err)
+      onError(err.message || 'Failed to initialize payment')
+    }
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+
+    if (!stripe || !elements || !clientSecret) {
+      onError('Stripe not loaded. Please refresh the page.')
+      return
+    }
+
+    setProcessing(true)
+
+    try {
+      const cardElement = elements.getElement(CardElement)
+
+      const { error: stripeError, paymentIntent } = await stripe.confirmCardPayment(
+        clientSecret,
+        {
+          payment_method: {
+            card: cardElement,
+          },
+        }
+      )
+
+      if (stripeError) {
+        onError(stripeError.message || 'Payment failed')
+        setProcessing(false)
+        return
+      }
+
+      if (paymentIntent.status === 'succeeded') {
+        onSuccess(paymentIntent.id)
+      } else {
+        onError(`Payment status: ${paymentIntent.status}`)
+        setProcessing(false)
+      }
+    } catch (err) {
+      console.error('Payment error:', err)
+      onError(err.message || 'Payment processing error')
+      setProcessing(false)
+    }
+  }
+
+  const cardElementOptions = {
+    style: {
+      base: {
+        fontSize: '16px',
+        color: theme === 'dark' ? '#F3F4F6' : '#374151',
+        '::placeholder': {
+          color: '#9CA3AF',
+        },
+      },
+      invalid: {
+        color: '#EF4444',
+        iconColor: '#EF4444',
+      },
+    },
+    hidePostalCode: false,
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="p-4 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800">
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          Card Details
+        </label>
+        <CardElement options={cardElementOptions} />
+      </div>
+      <button
+        type="submit"
+        disabled={!stripe || processing || !clientSecret}
+        className="w-full px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+      >
+        {processing ? 'Processing...' : `Pay $${amount?.toFixed(2) || '0.00'}`}
+      </button>
+    </form>
+  )
+}
 
 export const Payments = () => {
   const navigate = useNavigate()
@@ -44,177 +194,70 @@ export const Payments = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEventPayment])
 
-  const handlePayment = async () => {
-    if (isEventPayment) {
-      // Handle event registration payment
-      await handleEventPayment()
-    } else {
-      // Handle membership payment
-      if (!selectedPlan) {
-        setError('Please select a payment plan')
-        return
-      }
-
-      setLoading(true)
-      setError(null)
-
-      try {
-        // TODO: Integrate with actual payment processor (Stripe, etc.)
-        // For now, we'll simulate payment processing
-
-        const plan = plans.find(p => p.id === selectedPlan)
-        if (!plan) {
-          throw new Error('Selected plan not found')
-        }
-
-        // Simulate payment processing
-        await new Promise(resolve => setTimeout(resolve, 2000))
-
-        // Simulate payment success/failure (90% success rate for demo)
-        const paymentSuccess = Math.random() > 0.1
-
-        if (paymentSuccess) {
-          // Payment successful - record payment in database
-          const paymentData = {
-            user_id: user.id,
-            plan_id: selectedPlan,
-            plan_name: plan.name,
-            amount: plan.price,
-            payment_method: paymentMethod,
-            payment_intent_id: `pi_${Date.now()}`,
-            status: 'paid',
-            created_at: new Date().toISOString()
-          }
-
-          // Try to insert payment record (if table exists)
-          try {
-            const { error: paymentError } = await supabase
-              .from('payments')
-              .insert(paymentData)
-
-            if (paymentError && paymentError.code !== '42P01') {
-              console.error('Error recording payment:', paymentError)
-            }
-          } catch (err) {
-            console.log('Payments table not found - skipping payment record')
-          }
-
-          // Update user profile to indicate they've paid
-          try {
-            await supabase
-              .from('user_profile')
-              .update({
-                membership_status: 'active',
-                membership_plan: selectedPlan,
-                membership_start_date: new Date().toISOString()
-              })
-              .eq('id', user.id)
-          } catch (err) {
-            console.log('Could not update membership status - column may not exist')
-          }
-
-          // Navigate to dashboard with success message
-          navigate('/dashboard', {
-            state: {
-              paymentSuccess: true,
-              plan: plan.name,
-              amount: plan.price
-            }
-          })
-        } else {
-          // Payment failed
-          setError('Payment processing failed. Please try again or use a different payment method.')
-          setLoading(false)
-        }
-      } catch (err) {
-        setError(err.message || 'Payment processing error. Please try again.')
-        setLoading(false)
-      }
-    }
-  }
-
-  const handleEventPayment = async () => {
-    if (!eventData) {
-      setError('Event registration data not found')
-      return
-    }
-
+  const handlePaymentSuccess = async (paymentIntentId) => {
     setLoading(true)
     setError(null)
 
     try {
-      // TODO: Integrate with actual payment processor (Stripe, etc.)
-      // For now, we'll simulate payment processing
+      const plan = plans.find(p => p.id === selectedPlan)
+      const amount = isEventPayment ? eventData?.eventPrice : plan?.price
 
-      // Simulate payment processing
-      await new Promise(resolve => setTimeout(resolve, 2000))
+      // Confirm payment with backend
+      const response = await fetch('/api/confirm-payment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          paymentIntentId,
+          userId: user.id,
+          paymentType: isEventPayment ? 'event' : 'membership',
+          ...(isEventPayment ? {
+            courseId: eventData?.courseId,
+            eventId: eventData?.eventId,
+            registrationId: eventData?.registrationId,
+            eventName: eventData?.eventName,
+            courseName: eventData?.courseName,
+            eventPrice: eventData?.eventPrice,
+            amount: amount,
+          } : {
+            planId: selectedPlan,
+            planName: plan?.name,
+            amount: amount,
+          }),
+        }),
+      })
 
-      // Simulate payment success/failure (90% success rate for demo)
-      const paymentSuccess = Math.random() > 0.1
+      const data = await response.json()
 
-      if (paymentSuccess) {
-        const paymentIntentId = `pi_${Date.now()}`
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to confirm payment')
+      }
 
-        // Payment successful - update registration status in database
-        if (eventData.registrationId) {
-          const { error: updateError } = await supabase
-            .from('event_registrations')
-            .update({
-              payment_status: 'paid',
-              payment_intent_id: paymentIntentId,
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', eventData.registrationId)
-
-          if (updateError) {
-            console.error('Error updating registration:', updateError)
-            // Still navigate to confirmation, but log the error
-          } else {
-            // Insert payment history record
-            if (eventData.courseId && eventData.eventId) {
-              const { error: historyError } = await supabase
-                .from('payment_history')
-                .insert({
-                  user_id: user.id,
-                  course_id: eventData.courseId,
-                  event_id: eventData.eventId,
-                  payment_intent_id: paymentIntentId,
-                  amount_paid: eventData.eventPrice || 0,
-                  payment_date: new Date().toISOString()
-                })
-
-              if (historyError) {
-                console.error('Error creating payment history:', historyError)
-                // Non-critical error - payment was successful, just log it
-              }
-            }
-          }
-        }
-
-        // Navigate to payment confirmation page
+      // Navigate based on payment type
+      if (isEventPayment) {
         navigate('/payment-confirmation', {
           state: eventData
         })
       } else {
-        // Payment failed - update registration status if it exists
-        if (eventData.registrationId) {
-          await supabase
-            .from('event_registrations')
-            .update({
-              payment_status: 'failed',
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', eventData.registrationId)
-        }
-
-        // Payment failed - show error
-        setError('Payment processing failed. Please try again or use a different payment method.')
-        setLoading(false)
+        navigate('/dashboard', {
+          state: {
+            paymentSuccess: true,
+            plan: plan?.name,
+            amount: amount
+          }
+        })
       }
     } catch (err) {
-      setError(err.message || 'Payment processing error. Please try again.')
+      console.error('Error confirming payment:', err)
+      setError(err.message || 'Failed to confirm payment. Please contact support.')
       setLoading(false)
     }
+  }
+
+  const handlePaymentError = (errorMessage) => {
+    setError(errorMessage)
+    setLoading(false)
   }
 
   const selectedPlanData = plans.find(p => p.id === selectedPlan)
@@ -313,59 +356,31 @@ export const Payments = () => {
           </div>
         )}
 
-        {/* Payment Method Selection */}
-        <div className="mb-6">
-          <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-            Payment Method
-          </h3>
-          <div className="grid grid-cols-3 gap-3">
-            <button
-              type="button"
-              onClick={() => setPaymentMethod('card')}
-              className={`p-3 border-2 rounded-lg transition-all ${
-                paymentMethod === 'card'
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
-              }`}
-            >
-              <svg className="w-8 h-8 mx-auto mb-2 text-gray-600 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-              </svg>
-              <span className="text-sm text-gray-700 dark:text-gray-300">Card</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setPaymentMethod('google')}
-              className={`p-3 border-2 rounded-lg transition-all ${
-                paymentMethod === 'google'
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
-              }`}
-            >
-              <svg className="w-8 h-8 mx-auto mb-2 text-gray-600 dark:text-gray-400" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-              </svg>
-              <span className="text-sm text-gray-700 dark:text-gray-300">Google Pay</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setPaymentMethod('apple')}
-              className={`p-3 border-2 rounded-lg transition-all ${
-                paymentMethod === 'apple'
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
-              }`}
-            >
-              <svg className="w-8 h-8 mx-auto mb-2 text-gray-600 dark:text-gray-400" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
-              </svg>
-              <span className="text-sm text-gray-700 dark:text-gray-300">Apple Pay</span>
-            </button>
+        {/* Payment Method Selection - Currently only Card is supported */}
+        {paymentMethod === 'card' && (
+          <div className="mb-6">
+            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
+              Payment Details
+            </h3>
+            {amount && amount > 0 ? (
+              <Elements stripe={stripePromise}>
+                <PaymentForm
+                  amount={amount}
+                  isEventPayment={isEventPayment}
+                  eventData={eventData}
+                  selectedPlan={selectedPlan}
+                  plans={plans}
+                  onSuccess={handlePaymentSuccess}
+                  onError={handlePaymentError}
+                />
+              </Elements>
+            ) : (
+              <p className="text-gray-600 dark:text-gray-400">
+                Please {!isEventPayment && 'select a plan and'} review your order to proceed with payment.
+              </p>
+            )}
           </div>
-        </div>
+        )}
 
         {/* Order Summary */}
         {(!isEventPayment && selectedPlanData) || (isEventPayment && eventData) ? (
@@ -389,33 +404,42 @@ export const Payments = () => {
         ) : null}
 
         {/* Action Buttons */}
-        <div className="space-y-3">
+        {paymentMethod !== 'card' && (
+          <div className="space-y-3">
+            <button
+              disabled={true}
+              className="w-full px-6 py-3 bg-gray-400 text-white font-medium rounded-lg cursor-not-allowed opacity-50"
+            >
+              {paymentMethod === 'google' ? 'Google Pay' : 'Apple Pay'} - Coming Soon
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaymentMethod('card')}
+              className="w-full px-6 py-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+            >
+              Use Credit/Debit Card Instead
+            </button>
+          </div>
+        )}
+
+        {!isEventPayment && (
           <button
-            onClick={handlePayment}
-            disabled={loading || (!isEventPayment && !selectedPlan)}
-            className="w-full px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            onClick={() => navigate('/dashboard')}
+            disabled={loading}
+            className="w-full px-6 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors mt-3"
           >
-            {loading ? 'Processing Payment...' : `Pay $${amount || '0.00'}`}
+            Skip for Now
           </button>
-          {!isEventPayment && (
-            <button
-              onClick={() => navigate('/dashboard')}
-              disabled={loading}
-              className="w-full px-6 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-            >
-              Skip for Now
-            </button>
-          )}
-          {isEventPayment && (
-            <button
-              onClick={() => navigate('/eventSignup')}
-              disabled={loading}
-              className="w-full px-6 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-            >
-              Cancel
-            </button>
-          )}
-        </div>
+        )}
+        {isEventPayment && paymentMethod !== 'card' && (
+          <button
+            onClick={() => navigate('/eventSignup')}
+            disabled={loading}
+            className="w-full px-6 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors mt-3"
+          >
+            Cancel
+          </button>
+        )}
 
         <p className="mt-4 text-xs text-center text-gray-500 dark:text-gray-400">
           By continuing, you agree to our Terms of Service and Privacy Policy.

@@ -6,7 +6,9 @@ import { supabase } from '../lib/supabase'
 import { loadStripe } from '@stripe/stripe-js'
 import {
   Elements,
-  CardElement,
+  CardNumberElement,
+  CardExpiryElement,
+  CardCvcElement,
   useStripe,
   useElements
 } from '@stripe/react-stripe-js'
@@ -87,13 +89,17 @@ const PaymentForm = ({
     setProcessing(true)
 
     try {
-      const cardElement = elements.getElement(CardElement)
+      const cardNumberElement = elements.getElement(CardNumberElement)
+
+      if (!cardNumberElement) {
+        throw new Error('Card number element not found')
+      }
 
       const { error: stripeError, paymentIntent } = await stripe.confirmCardPayment(
         clientSecret,
         {
           payment_method: {
-            card: cardElement,
+            card: cardNumberElement,
           },
         }
       )
@@ -121,7 +127,8 @@ const PaymentForm = ({
     style: {
       base: {
         fontSize: '16px',
-        color: theme === 'dark' ? '#F3F4F6' : '#374151',
+        color: theme === 'dark' ? '#1F2937' : '#374151',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
         '::placeholder': {
           color: '#9CA3AF',
         },
@@ -131,21 +138,50 @@ const PaymentForm = ({
         iconColor: '#EF4444',
       },
     },
-    hidePostalCode: false,
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="p-4 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800">
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Card Details
-        </label>
-        <CardElement options={cardElementOptions} />
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="card-information">
+        <h3 className="text-lg md:text-xl font-medium text-gray-900 dark:text-gray-100 mb-2">
+          Card information
+        </h3>
+        <div className="credit-card-date-cvc bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+          {/* Card Number Field */}
+          <div className="credit-card-number mb-2 border-b border-gray-200 dark:border-gray-700">
+            <div className="stripe-card-number-container">
+              <CardNumberElement
+                options={cardElementOptions}
+                className="stripe-card-number"
+              />
+            </div>
+          </div>
+
+          {/* Expiry and CVC Fields - Side by Side */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <div className="stripe-card-expiry-container">
+                <CardExpiryElement
+                  options={cardElementOptions}
+                  className="stripe-card-expiry"
+                />
+              </div>
+            </div>
+            <div>
+              <div className="stripe-card-cvc-container">
+                <CardCvcElement
+                  options={cardElementOptions}
+                  className="stripe-card-cvc"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
       <button
         type="submit"
         disabled={!stripe || processing || !clientSecret}
-        className="w-full px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="w-full px-6 py-4 md:py-3 bg-green-600 hover:bg-green-700 text-white font-semibold text-lg md:text-base rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-md"
       >
         {processing ? 'Processing...' : `Pay $${amount?.toFixed(2) || '0.00'}`}
       </button>
@@ -264,13 +300,13 @@ export const Payments = () => {
   const amount = isEventPayment ? eventData?.eventPrice : selectedPlanData?.price
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 max-w-2xl w-full">
-        <div className="mb-6">
-          <h2 className="text-3xl font-bold mb-2 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-3 md:p-4">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 md:p-6 max-w-2xl w-full">
+        <div className="mb-4 md:mb-6">
+          <h2 className="text-2xl md:text-3xl font-bold mb-2 text-gray-900 dark:text-gray-100">
             {isEventPayment ? 'Complete Registration' : 'Complete Your Membership'}
           </h2>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-sm md:text-base text-gray-600 dark:text-gray-400">
             {isEventPayment
               ? 'Complete your event registration by processing payment.'
               : `Welcome, ${profile?.first_name || 'there'}! Choose a membership plan to get started.`
@@ -358,8 +394,8 @@ export const Payments = () => {
 
         {/* Payment Method Selection - Currently only Card is supported */}
         {paymentMethod === 'card' && (
-          <div className="mb-6">
-            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
+          <div className="mb-4 md:mb-6">
+            <h3 className="text-base md:text-lg font-semibold mb-3 md:mb-4 text-gray-900 dark:text-gray-100">
               Payment Details
             </h3>
             {amount && amount > 0 ? (

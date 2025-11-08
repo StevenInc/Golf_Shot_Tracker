@@ -7,10 +7,9 @@ import imgGolf202 from '../assets/images/homepage/IMG_golf_202.jpeg'
 import imgBouldersPar3 from '../assets/images/homepage/Boulders_Par_3.jpg'
 import nmysgLogo from '../assets/images/NMYSG_logo.png'
 
-const enableJackpot = true;
-
 export const Home = () => {
   const { user } = useAuth()
+  const [enableJackpot, setEnableJackpot] = useState(true)
 
   // Homepage images - imported so Vite can optimize them during build
   const images = [
@@ -144,9 +143,10 @@ export const Home = () => {
             </div>
           </Link>
 
-          {/* Jackpot page - Hidden for v1 */}
           {enableJackpot && (
+
             <div
+              key="jackpot-button"
               className="group relative bg-gray-400 dark:bg-gray-600 text-white font-medium rounded-lg p-6 shadow-lg opacity-75 cursor-not-allowed"
             >
               <div className="flex items-center justify-between">

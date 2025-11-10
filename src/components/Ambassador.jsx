@@ -7,6 +7,7 @@ export const Ambassador = () => {
   const [registrations, setRegistrations] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [selectedImage, setSelectedImage] = useState(null)
 
   useEffect(() => {
     if (user) {
@@ -201,7 +202,8 @@ export const Ambassador = () => {
                         <img
                           src={registration.selfie_image_url}
                           alt="Profile"
-                          className="w-24 h-24 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0"
+                          className="w-24 h-24 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                          onClick={() => setSelectedImage(registration.selfie_image_url)}
                           onError={(e) => {
                             e.target.style.display = 'none'
                           }}
@@ -285,7 +287,8 @@ export const Ambassador = () => {
                             <img
                               src={registration.selfie_image_url}
                               alt="Profile"
-                              className="w-20 h-20 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0"
+                              className="w-20 h-20 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                              onClick={() => setSelectedImage(registration.selfie_image_url)}
                               onError={(e) => {
                                 e.target.style.display = 'none'
                               }}
@@ -326,6 +329,30 @@ export const Ambassador = () => {
           </>
         )}
       </div>
+
+      {/* Image Modal */}
+      {selectedImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-75 p-4"
+          onClick={() => setSelectedImage(null)}
+        >
+          <div className="relative max-w-4xl max-h-full">
+            <button
+              className="absolute top-4 right-4 text-white hover:text-gray-300 text-4xl font-bold z-10 bg-black bg-opacity-50 rounded-full w-10 h-10 flex items-center justify-center"
+              onClick={() => setSelectedImage(null)}
+              aria-label="Close modal"
+            >
+              ×
+            </button>
+            <img
+              src={selectedImage}
+              alt="Profile"
+              className="max-w-full max-h-[90vh] rounded-lg shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

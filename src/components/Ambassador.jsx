@@ -24,6 +24,7 @@ export const Ambassador = () => {
 
       // Query event_registrations where payment_status = 'paid' or 'Checked_In'
       // This is the source of truth for paid registrations
+      // Exclude archived registrations
       const { data, error: fetchError } = await supabase
         .from('event_registrations')
         .select(`
@@ -36,6 +37,7 @@ export const Ambassador = () => {
           updated_at,
           nickname,
           selfie_image_url,
+          is_archived,
           course!course_id (
             id,
             name
@@ -47,6 +49,7 @@ export const Ambassador = () => {
           )
         `)
         .in('payment_status', ['paid', 'Checked_In'])
+        .eq('is_archived', false)
         .order('updated_at', { ascending: false })
 
       if (fetchError) throw fetchError
@@ -213,6 +216,32 @@ export const Ambassador = () => {
     }
   }
 
+  const handleArchive = async (registrationId) => {
+    try {
+      const { error: updateError } = await supabase
+        .from('event_registrations')
+        .update({
+          is_archived: true,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', registrationId)
+
+      if (updateError) {
+        console.error('Error archiving:', updateError)
+        setError('Failed to archive. Please try again.')
+        return
+      }
+
+      // Remove from local state (archived registrations are filtered out)
+      setRegistrations(prevRegistrations =>
+        prevRegistrations.filter(reg => reg.id !== registrationId)
+      )
+    } catch (err) {
+      console.error('Error archiving:', err)
+      setError('Failed to archive. Please try again.')
+    }
+  }
+
   return (
     <div>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
@@ -305,7 +334,7 @@ export const Ambassador = () => {
                         </span>
                       </div>
                     )}
-                    <div className="flex justify-between items-center pt-2">
+                    <div className="flex justify-between items-center pt-2 gap-2">
                       {registration.payment_status === 'paid' ? (
                         <button
                           onClick={() => handleCheckIn(registration.id)}
@@ -314,12 +343,20 @@ export const Ambassador = () => {
                           Check In
                         </button>
                       ) : registration.payment_status === 'Checked_In' ? (
-                        <button
-                          onClick={() => handleUndoCheckIn(registration.id)}
-                          className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium rounded-md transition-colors"
-                        >
-                          Undo Check In
-                        </button>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleUndoCheckIn(registration.id)}
+                            className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium rounded-md transition-colors"
+                          >
+                            Undo Check In
+                          </button>
+                          <button
+                            onClick={() => handleArchive(registration.id)}
+                            className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium rounded-md transition-colors"
+                          >
+                            Archive
+                          </button>
+                        </div>
                       ) : null}
                     </div>
                   </div>
@@ -410,12 +447,20 @@ export const Ambassador = () => {
                             Check In
                           </button>
                         ) : registration.payment_status === 'Checked_In' ? (
-                          <button
-                            onClick={() => handleUndoCheckIn(registration.id)}
-                            className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium rounded-md transition-colors"
-                          >
-                            Undo Check In
-                          </button>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => handleUndoCheckIn(registration.id)}
+                              className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium rounded-md transition-colors"
+                            >
+                              Undo Check In
+                            </button>
+                            <button
+                              onClick={() => handleArchive(registration.id)}
+                              className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium rounded-md transition-colors"
+                            >
+                              Archive
+                            </button>
+                          </div>
                         ) : (
                           <span className="text-gray-500 dark:text-gray-400">
                             {registration.payment_status}

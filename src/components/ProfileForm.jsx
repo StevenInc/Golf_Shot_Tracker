@@ -68,9 +68,9 @@ export const ProfileForm = () => {
     } else {
       setSuccess(true)
       setLoading(false)
-      // Navigate to payments page to suggest membership after successful save
+      // Navigate to dashboard after successful profile completion
       setTimeout(() => {
-        navigate('/payments')
+        navigate('/dashboard')
       }, 1000)
     }
   }

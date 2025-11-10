@@ -103,6 +103,27 @@ export const Dashboard = () => {
               </svg>
             </div>
           </Link>
+          {profile?.isambassador && (
+            <Link
+              to="/ambassador"
+              className="group relative bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg p-6 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-xl font-bold mb-2">Ambassador Dashboard</h3>
+                  <p className="text-purple-100">Access ambassador tools</p>
+                </div>
+                <svg
+                  className="w-8 h-8 transform group-hover:translate-x-1 transition-transform"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </div>
+            </Link>
+          )}
           {enableJackpot && (
             <div
               key="jackpot-button"

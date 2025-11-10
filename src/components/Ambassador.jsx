@@ -201,7 +201,7 @@ export const Ambassador = () => {
                         <img
                           src={registration.selfie_image_url}
                           alt="Profile"
-                          className="w-12 h-12 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0"
+                          className="w-24 h-24 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0"
                           onError={(e) => {
                             e.target.style.display = 'none'
                           }}
@@ -285,7 +285,7 @@ export const Ambassador = () => {
                             <img
                               src={registration.selfie_image_url}
                               alt="Profile"
-                              className="w-10 h-10 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0"
+                              className="w-20 h-20 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0"
                               onError={(e) => {
                                 e.target.style.display = 'none'
                               }}

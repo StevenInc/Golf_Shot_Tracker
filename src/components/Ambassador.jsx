@@ -183,6 +183,36 @@ export const Ambassador = () => {
     }
   }
 
+  const handleUndoCheckIn = async (registrationId) => {
+    try {
+      const { error: updateError } = await supabase
+        .from('event_registrations')
+        .update({
+          payment_status: 'paid',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', registrationId)
+
+      if (updateError) {
+        console.error('Error undoing check-in:', updateError)
+        setError('Failed to undo check-in. Please try again.')
+        return
+      }
+
+      // Update local state to reflect the change
+      setRegistrations(prevRegistrations =>
+        prevRegistrations.map(reg =>
+          reg.id === registrationId
+            ? { ...reg, payment_status: 'paid' }
+            : reg
+        )
+      )
+    } catch (err) {
+      console.error('Error undoing check-in:', err)
+      setError('Failed to undo check-in. Please try again.')
+    }
+  }
+
   return (
     <div>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
@@ -284,9 +314,12 @@ export const Ambassador = () => {
                           Check In
                         </button>
                       ) : registration.payment_status === 'Checked_In' ? (
-                        <span className="px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-md">
-                          Checked In
-                        </span>
+                        <button
+                          onClick={() => handleUndoCheckIn(registration.id)}
+                          className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium rounded-md transition-colors"
+                        >
+                          Undo Check In
+                        </button>
                       ) : null}
                     </div>
                   </div>
@@ -377,9 +410,12 @@ export const Ambassador = () => {
                             Check In
                           </button>
                         ) : registration.payment_status === 'Checked_In' ? (
-                          <span className="px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-md">
-                            Checked In
-                          </span>
+                          <button
+                            onClick={() => handleUndoCheckIn(registration.id)}
+                            className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium rounded-md transition-colors"
+                          >
+                            Undo Check In
+                          </button>
                         ) : (
                           <span className="text-gray-500 dark:text-gray-400">
                             {registration.payment_status}

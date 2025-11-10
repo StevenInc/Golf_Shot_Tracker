@@ -34,6 +34,7 @@ export const Ambassador = () => {
           payment_status,
           updated_at,
           nickname,
+          selfie_image_url,
           course!course_id (
             id,
             name
@@ -195,19 +196,31 @@ export const Ambassador = () => {
                   className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
                 >
                   <div className="flex justify-between items-start mb-3">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                        {registration.events?.name || 'N/A'}
-                      </p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                        {registration.course?.name || 'N/A'}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        {registration.nickname ||
-                         registration.user_profile?.nick_name ||
-                         `${registration.user_profile?.first_name || ''} ${registration.user_profile?.last_name || ''}`.trim() ||
-                         'N/A'}
-                      </p>
+                    <div className="flex items-start gap-3 flex-1">
+                      {registration.selfie_image_url && (
+                        <img
+                          src={registration.selfie_image_url}
+                          alt="Profile"
+                          className="w-12 h-12 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0"
+                          onError={(e) => {
+                            e.target.style.display = 'none'
+                          }}
+                        />
+                      )}
+                      <div>
+                        <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                          {registration.events?.name || 'N/A'}
+                        </p>
+                        <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                          {registration.course?.name || 'N/A'}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          {registration.nickname ||
+                           registration.user_profile?.nick_name ||
+                           `${registration.user_profile?.first_name || ''} ${registration.user_profile?.last_name || ''}`.trim() ||
+                           'N/A'}
+                        </p>
+                      </div>
                     </div>
                     <div className="text-right">
                       <p className="text-lg font-bold text-gray-900 dark:text-gray-100">
@@ -230,12 +243,6 @@ export const Ambassador = () => {
                         </span>
                       </div>
                     )}
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs text-gray-500 dark:text-gray-400">Payment ID:</span>
-                      <span className="text-xs text-gray-500 dark:text-gray-400 font-mono break-all">
-                        {registration.payment_intent_id}
-                      </span>
-                    </div>
                   </div>
                 </div>
               ))}
@@ -273,18 +280,30 @@ export const Ambassador = () => {
                         {formatDate(registration.payment_date)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                        <div>
-                          <div className="font-medium">
-                            {registration.nickname ||
-                             registration.user_profile?.nick_name ||
-                             `${registration.user_profile?.first_name || ''} ${registration.user_profile?.last_name || ''}`.trim() ||
-                             'N/A'}
-                          </div>
-                          {registration.user_profile?.email && (
-                            <div className="text-xs text-gray-500 dark:text-gray-400">
-                              {registration.user_profile.email}
-                            </div>
+                        <div className="flex items-center gap-3">
+                          {registration.selfie_image_url && (
+                            <img
+                              src={registration.selfie_image_url}
+                              alt="Profile"
+                              className="w-10 h-10 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0"
+                              onError={(e) => {
+                                e.target.style.display = 'none'
+                              }}
+                            />
                           )}
+                          <div>
+                            <div className="font-medium">
+                              {registration.nickname ||
+                               registration.user_profile?.nick_name ||
+                               `${registration.user_profile?.first_name || ''} ${registration.user_profile?.last_name || ''}`.trim() ||
+                               'N/A'}
+                            </div>
+                            {registration.user_profile?.email && (
+                              <div className="text-xs text-gray-500 dark:text-gray-400">
+                                {registration.user_profile.email}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">

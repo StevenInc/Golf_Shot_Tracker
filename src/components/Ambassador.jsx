@@ -22,7 +22,7 @@ export const Ambassador = () => {
       setLoading(true)
       setError(null)
 
-      // Query event_registrations where payment_status = 'paid'
+      // Query event_registrations where payment_status = 'paid' or 'Checked_In'
       // This is the source of truth for paid registrations
       const { data, error: fetchError } = await supabase
         .from('event_registrations')
@@ -46,7 +46,7 @@ export const Ambassador = () => {
             price
           )
         `)
-        .eq('payment_status', 'paid')
+        .in('payment_status', ['paid', 'Checked_In'])
         .order('updated_at', { ascending: false })
 
       if (fetchError) throw fetchError
@@ -153,6 +153,36 @@ export const Ambassador = () => {
     }).format(amount)
   }
 
+  const handleCheckIn = async (registrationId) => {
+    try {
+      const { error: updateError } = await supabase
+        .from('event_registrations')
+        .update({
+          payment_status: 'Checked_In',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', registrationId)
+
+      if (updateError) {
+        console.error('Error checking in:', updateError)
+        setError('Failed to check in. Please try again.')
+        return
+      }
+
+      // Update local state to reflect the change
+      setRegistrations(prevRegistrations =>
+        prevRegistrations.map(reg =>
+          reg.id === registrationId
+            ? { ...reg, payment_status: 'Checked_In' }
+            : reg
+        )
+      )
+    } catch (err) {
+      console.error('Error checking in:', err)
+      setError('Failed to check in. Please try again.')
+    }
+  }
+
   return (
     <div>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
@@ -245,6 +275,20 @@ export const Ambassador = () => {
                         </span>
                       </div>
                     )}
+                    <div className="flex justify-between items-center pt-2">
+                      {registration.payment_status === 'paid' ? (
+                        <button
+                          onClick={() => handleCheckIn(registration.id)}
+                          className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-md transition-colors"
+                        >
+                          Check In
+                        </button>
+                      ) : registration.payment_status === 'Checked_In' ? (
+                        <span className="px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-md">
+                          Checked In
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -272,6 +316,9 @@ export const Ambassador = () => {
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Payment ID
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Status
                     </th>
                   </tr>
                 </thead>
@@ -320,6 +367,24 @@ export const Ambassador = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 font-mono">
                         {registration.payment_intent_id}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        {registration.payment_status === 'paid' ? (
+                          <button
+                            onClick={() => handleCheckIn(registration.id)}
+                            className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-md transition-colors"
+                          >
+                            Check In
+                          </button>
+                        ) : registration.payment_status === 'Checked_In' ? (
+                          <span className="px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-md">
+                            Checked In
+                          </span>
+                        ) : (
+                          <span className="text-gray-500 dark:text-gray-400">
+                            {registration.payment_status}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}

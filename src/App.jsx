@@ -11,6 +11,7 @@ import { EventSignup } from './components/EventSignup'
 import { PurchaseHistory } from './components/PurchaseHistory'
 import { RefundForm } from './components/RefundForm'
 import { Ambassador } from './components/Ambassador'
+import { Admin } from './components/Admin'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { ThemeToggle } from './components/ThemeToggle'
@@ -151,6 +152,7 @@ function App() {
               <Route path="/purchaseHistory" element={<PurchaseHistory />} />
               <Route path="/refund" element={<RefundForm />} />
               <Route path="/ambassador" element={<Ambassador />} />
+              <Route path="/admin" element={<Admin />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

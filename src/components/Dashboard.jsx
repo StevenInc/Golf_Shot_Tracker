@@ -124,6 +124,27 @@ export const Dashboard = () => {
               </div>
             </Link>
           )}
+          {profile?.isadmin && (
+            <Link
+              to="/admin"
+              className="group relative bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg p-6 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-xl font-bold mb-2">Admin</h3>
+                  <p className="text-red-100">Access admin panel</p>
+                </div>
+                <svg
+                  className="w-8 h-8 transform group-hover:translate-x-1 transition-transform"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </div>
+            </Link>
+          )}
           {enableJackpot && (
             <div
               key="jackpot-button"

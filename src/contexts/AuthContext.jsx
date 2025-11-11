@@ -131,8 +131,46 @@ export const AuthProvider = ({ children }) => {
   }
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut()
-    return { error }
+    try {
+      // Try to sign out from Supabase
+      const { error } = await supabase.auth.signOut()
+
+      // Even if there's an error (e.g., session already invalid),
+      // clear local state to ensure user is logged out on client side
+      if (error) {
+        console.warn('Sign out error (clearing local state anyway):', error)
+      }
+    } catch (err) {
+      // If signOut throws an error, log it but continue with local cleanup
+      console.warn('Sign out exception (clearing local state anyway):', err)
+    } finally {
+      // Always clear local state regardless of server response
+      setUser(null)
+      setSession(null)
+      setProfile(null)
+
+      // Clear any stored session data from localStorage
+      // Supabase stores session data with keys starting with 'sb-' followed by project ref
+      try {
+        const keys = Object.keys(localStorage)
+        keys.forEach(key => {
+          if (key.startsWith('sb-') || key.includes('supabase.auth.token')) {
+            localStorage.removeItem(key)
+          }
+        })
+        // Also clear sessionStorage
+        const sessionKeys = Object.keys(sessionStorage)
+        sessionKeys.forEach(key => {
+          if (key.startsWith('sb-') || key.includes('supabase.auth.token')) {
+            sessionStorage.removeItem(key)
+          }
+        })
+      } catch (e) {
+        console.warn('Error clearing storage:', e)
+      }
+    }
+
+    return { error: null }
   }
 
   const resendOTP = async (phone) => {

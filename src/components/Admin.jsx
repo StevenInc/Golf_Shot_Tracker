@@ -12,6 +12,7 @@ export const Admin = () => {
   const [searchLoading, setSearchLoading] = useState(false)
   const [error, setError] = useState(null)
   const [selectedImage, setSelectedImage] = useState(null)
+  const [activeFilter, setActiveFilter] = useState(null) // 'admins', 'ambassadors', 'clients', 'users'
 
   if (loading) {
     return (
@@ -24,6 +25,43 @@ export const Admin = () => {
   // Redirect if user is not an admin
   if (!user || !profile?.isadmin) {
     return <Navigate to="/dashboard" replace />
+  }
+
+  // Helper function to fetch selfies for users and merge them
+  const fetchUsersWithSelfies = async (profiles) => {
+    if (!profiles || profiles.length === 0) return []
+
+    // Get all user IDs
+    const userIds = profiles.map(p => p.id)
+
+    // Fetch the latest selfie image for each user from event_registrations
+    const { data: latestSelfies, error: selfieError } = await supabase
+      .from('event_registrations')
+      .select('user_id, selfie_image_url, updated_at')
+      .in('user_id', userIds)
+      .not('selfie_image_url', 'is', null)
+      .order('updated_at', { ascending: false })
+
+    if (selfieError) {
+      console.error('Error fetching selfies:', selfieError)
+      // Continue without selfies if there's an error
+    }
+
+    // Create a map of user_id to their latest selfie
+    const selfieMap = new Map()
+    if (latestSelfies) {
+      latestSelfies.forEach(reg => {
+        if (!selfieMap.has(reg.user_id) && reg.selfie_image_url) {
+          selfieMap.set(reg.user_id, reg.selfie_image_url)
+        }
+      })
+    }
+
+    // Add selfie_image_url to each profile
+    return profiles.map(profile => ({
+      ...profile,
+      selfie_image_url: selfieMap.get(profile.id) || null
+    }))
   }
 
   const handleSearch = async (e) => {
@@ -85,39 +123,9 @@ export const Admin = () => {
         return
       }
 
-      // Get all user IDs
-      const userIds = profiles.map(p => p.id)
-
-      // Fetch the latest selfie image for each user from event_registrations
-      const { data: latestSelfies, error: selfieError } = await supabase
-        .from('event_registrations')
-        .select('user_id, selfie_image_url, updated_at')
-        .in('user_id', userIds)
-        .not('selfie_image_url', 'is', null)
-        .order('updated_at', { ascending: false })
-
-      if (selfieError) {
-        console.error('Error fetching selfies:', selfieError)
-        // Continue without selfies if there's an error
-      }
-
-      // Create a map of user_id to their latest selfie
-      const selfieMap = new Map()
-      if (latestSelfies) {
-        latestSelfies.forEach(reg => {
-          if (!selfieMap.has(reg.user_id) && reg.selfie_image_url) {
-            selfieMap.set(reg.user_id, reg.selfie_image_url)
-          }
-        })
-      }
-
-      // Add selfie_image_url to each profile
-      const profilesWithSelfies = profiles.map(profile => ({
-        ...profile,
-        selfie_image_url: selfieMap.get(profile.id) || null
-      }))
-
+      const profilesWithSelfies = await fetchUsersWithSelfies(profiles)
       setUsers(profilesWithSelfies)
+      setActiveFilter(null)
     } catch (err) {
       console.error('Error searching users:', err)
       setError('Failed to search users. Please try again.')
@@ -146,15 +154,171 @@ export const Admin = () => {
            'N/A'
   }
 
+  const handleFilter = async (filterType) => {
+    try {
+      setSearchLoading(true)
+      setError(null)
+      setUsers([])
+      setSearchQuery('')
+      setActiveFilter(filterType)
+
+      let profiles = []
+
+      switch (filterType) {
+        case 'admins':
+          // Fetch all admins
+          const { data: admins, error: adminsError } = await supabase
+            .from('user_profile')
+            .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+            .eq('isadmin', true)
+            .order('created_at', { ascending: false })
+
+          if (adminsError) throw adminsError
+          profiles = admins || []
+          break
+
+        case 'ambassadors':
+          // Fetch all ambassadors
+          const { data: ambassadors, error: ambassadorsError } = await supabase
+            .from('user_profile')
+            .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+            .eq('isambassador', true)
+            .order('created_at', { ascending: false })
+
+          if (ambassadorsError) throw ambassadorsError
+          profiles = ambassadors || []
+          break
+
+        case 'clients':
+          // Fetch all users that have paid (have event_registrations with payment_status = 'paid' or 'Checked_In')
+          const { data: paidRegistrations, error: paidError } = await supabase
+            .from('event_registrations')
+            .select('user_id')
+            .in('payment_status', ['paid', 'Checked_In'])
+            .eq('is_archived', false)
+
+          if (paidError) throw paidError
+
+          // Get unique user IDs who have paid
+          const paidUserIds = [...new Set((paidRegistrations || []).map(r => r.user_id))]
+
+          if (paidUserIds.length === 0) {
+            profiles = []
+          } else {
+            const { data: clients, error: clientsError } = await supabase
+              .from('user_profile')
+              .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+              .in('id', paidUserIds)
+              .order('created_at', { ascending: false })
+
+            if (clientsError) throw clientsError
+            profiles = clients || []
+          }
+          break
+
+        case 'users':
+          // Fetch all unpaid users that are not admins and not ambassadors
+          // First, get all users who have paid
+          const { data: allPaidRegs, error: allPaidError } = await supabase
+            .from('event_registrations')
+            .select('user_id')
+            .in('payment_status', ['paid', 'Checked_In'])
+            .eq('is_archived', false)
+
+          if (allPaidError) throw allPaidError
+
+          const paidIds = new Set((allPaidRegs || []).map(r => r.user_id))
+
+          // Fetch all users that are not admins and not ambassadors
+          const { data: allUsers, error: allUsersError } = await supabase
+            .from('user_profile')
+            .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+            .eq('isadmin', false)
+            .eq('isambassador', false)
+            .order('created_at', { ascending: false })
+
+          if (allUsersError) throw allUsersError
+
+          // Filter out users who have paid
+          profiles = (allUsers || []).filter(user => !paidIds.has(user.id))
+          break
+
+        default:
+          profiles = []
+      }
+
+      if (!profiles || profiles.length === 0) {
+        setError(`No ${filterType} found`)
+        return
+      }
+
+      const profilesWithSelfies = await fetchUsersWithSelfies(profiles)
+      setUsers(profilesWithSelfies)
+    } catch (err) {
+      console.error(`Error fetching ${filterType}:`, err)
+      setError(`Failed to fetch ${filterType}. Please try again.`)
+    } finally {
+      setSearchLoading(false)
+    }
+  }
+
   return (
     <div>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-2xl font-bold mb-4 text-gray-900 dark:text-gray-100">
           Admin Dashboard
         </h2>
-        <p className="text-gray-600 dark:text-gray-400">
-          Search for user profiles by phone number or email address.
+        <p className="text-gray-600 dark:text-gray-400 mb-4">
+          Search for user profiles by phone number or email address, or use quick links to filter users.
         </p>
+
+        {/* Quick Links */}
+        <div className="flex flex-wrap gap-3 mt-4">
+          <button
+            onClick={() => handleFilter('admins')}
+            disabled={searchLoading}
+            className={`px-4 py-2 rounded-md font-medium transition-colors ${
+              activeFilter === 'admins'
+                ? 'bg-red-600 text-white'
+                : 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
+            } disabled:opacity-50 disabled:cursor-not-allowed`}
+          >
+            Admins
+          </button>
+          <button
+            onClick={() => handleFilter('ambassadors')}
+            disabled={searchLoading}
+            className={`px-4 py-2 rounded-md font-medium transition-colors ${
+              activeFilter === 'ambassadors'
+                ? 'bg-blue-600 text-white'
+                : 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800'
+            } disabled:opacity-50 disabled:cursor-not-allowed`}
+          >
+            Ambassadors
+          </button>
+          <button
+            onClick={() => handleFilter('clients')}
+            disabled={searchLoading}
+            className={`px-4 py-2 rounded-md font-medium transition-colors ${
+              activeFilter === 'clients'
+                ? 'bg-green-600 text-white'
+                : 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 hover:bg-green-200 dark:hover:bg-green-800'
+            } disabled:opacity-50 disabled:cursor-not-allowed`}
+          >
+            Clients
+          </button>
+          <button
+            onClick={() => handleFilter('users')}
+            disabled={searchLoading}
+            className={`px-4 py-2 rounded-md font-medium transition-colors ${
+              activeFilter === 'users'
+                ? 'bg-gray-600 text-white'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600'
+            } disabled:opacity-50 disabled:cursor-not-allowed`}
+          >
+            Users
+          </button>
+        </div>
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
@@ -223,7 +387,10 @@ export const Admin = () => {
       {users.length > 0 && (
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
           <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-            Search Results ({users.length} {users.length === 1 ? 'user' : 'users'})
+            {activeFilter
+              ? `${activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1)} (${users.length} ${users.length === 1 ? 'user' : 'users'})`
+              : `Search Results (${users.length} ${users.length === 1 ? 'user' : 'users'})`
+            }
           </h3>
 
           {/* Mobile/Tablet Card Layout */}

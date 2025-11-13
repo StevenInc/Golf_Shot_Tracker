@@ -1,9 +1,16 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { Navigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { formatPhoneNumber } from '../lib/phoneUtils'
 
 export const Admin = () => {
   const { profile, user, loading } = useAuth()
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchType, setSearchType] = useState('email') // 'email' or 'phone'
+  const [users, setUsers] = useState([])
+  const [searchLoading, setSearchLoading] = useState(false)
+  const [error, setError] = useState(null)
 
   if (loading) {
     return (
@@ -18,6 +25,94 @@ export const Admin = () => {
     return <Navigate to="/dashboard" replace />
   }
 
+  const handleSearch = async (e) => {
+    e.preventDefault()
+
+    if (!searchQuery.trim()) {
+      setError('Please enter a phone number or email')
+      return
+    }
+
+    try {
+      setSearchLoading(true)
+      setError(null)
+      setUsers([])
+
+      // Query user_profile table
+      let profiles = []
+
+      if (searchType === 'email') {
+        // Search by email (case-insensitive partial match)
+        const { data, error: profileError } = await supabase
+          .from('user_profile')
+          .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+          .ilike('email', `%${searchQuery.trim()}%`)
+
+        if (profileError) throw profileError
+        profiles = data || []
+      } else {
+        // For phone search, try both formatted and raw input
+        const formattedPhone = formatPhoneNumber(searchQuery.trim())
+        const rawQuery = searchQuery.trim()
+
+        // Try exact match first
+        const { data: exactMatch, error: exactError } = await supabase
+          .from('user_profile')
+          .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+          .eq('phone', formattedPhone)
+
+        if (exactError) throw exactError
+
+        // Try partial match if no exact match or if we want to include both
+        const { data: partialMatch, error: partialError } = await supabase
+          .from('user_profile')
+          .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+          .ilike('phone', `%${rawQuery}%`)
+
+        if (partialError) throw partialError
+
+        // Combine results and remove duplicates
+        const allMatches = [...(exactMatch || []), ...(partialMatch || [])]
+        const uniqueProfiles = Array.from(
+          new Map(allMatches.map(p => [p.id, p])).values()
+        )
+        profiles = uniqueProfiles
+      }
+
+      if (!profiles || profiles.length === 0) {
+        setError('No users found matching your search')
+        return
+      }
+
+      setUsers(profiles)
+    } catch (err) {
+      console.error('Error searching users:', err)
+      setError('Failed to search users. Please try again.')
+    } finally {
+      setSearchLoading(false)
+    }
+  }
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A'
+    const date = new Date(dateString)
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
+  const getUserDisplayName = (user) => {
+    return user.nick_name ||
+           `${user.first_name || ''} ${user.last_name || ''}`.trim() ||
+           user.email ||
+           user.phone ||
+           'N/A'
+  }
+
   return (
     <div>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
@@ -25,18 +120,202 @@ export const Admin = () => {
           Admin Dashboard
         </h2>
         <p className="text-gray-600 dark:text-gray-400">
-          Welcome to the admin panel. Administrative tools and features will be available here.
+          Search for user profiles by phone number or email address.
         </p>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-          Admin Features
+          Search Users
         </h3>
-        <p className="text-gray-600 dark:text-gray-400">
-          Admin functionality coming soon...
-        </p>
+
+        <form onSubmit={handleSearch} className="mb-4">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1">
+              <div className="flex gap-2 mb-2">
+                <label className="flex items-center">
+                  <input
+                    type="radio"
+                    name="searchType"
+                    value="email"
+                    checked={searchType === 'email'}
+                    onChange={(e) => setSearchType(e.target.value)}
+                    className="mr-2"
+                  />
+                  <span className="text-gray-700 dark:text-gray-300">Email</span>
+                </label>
+                <label className="flex items-center ml-4">
+                  <input
+                    type="radio"
+                    name="searchType"
+                    value="phone"
+                    checked={searchType === 'phone'}
+                    onChange={(e) => setSearchType(e.target.value)}
+                    className="mr-2"
+                  />
+                  <span className="text-gray-700 dark:text-gray-300">Phone</span>
+                </label>
+              </div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={searchType === 'email' ? 'Enter email address' : 'Enter phone number'}
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={searchLoading}
+              className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors"
+            >
+              {searchLoading ? 'Searching...' : 'Search'}
+            </button>
+          </div>
+        </form>
+
+        {error && (
+          <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+            {error}
+          </div>
+        )}
+
+        {!searchLoading && !error && users.length === 0 && searchQuery && (
+          <p className="text-gray-600 dark:text-gray-400">
+            No users found matching your search.
+          </p>
+        )}
       </div>
+
+      {users.length > 0 && (
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
+            Search Results ({users.length} {users.length === 1 ? 'user' : 'users'})
+          </h3>
+
+          {/* Mobile/Tablet Card Layout */}
+          <div className="lg:hidden space-y-4">
+            {users.map((userProfile) => (
+              <div
+                key={userProfile.id}
+                className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
+              >
+                <div className="space-y-2">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                        {getUserDisplayName(userProfile)}
+                      </p>
+                      {userProfile.email && (
+                        <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                          {userProfile.email}
+                        </p>
+                      )}
+                      {userProfile.phone && (
+                        <p className="text-xs text-gray-600 dark:text-gray-400">
+                          {userProfile.phone}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      {userProfile.isadmin && (
+                        <span className="px-2 py-1 text-xs font-semibold bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded">
+                          Admin
+                        </span>
+                      )}
+                      {userProfile.isambassador && (
+                        <span className="px-2 py-1 text-xs font-semibold bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded">
+                          Ambassador
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-gray-500 dark:text-gray-400">Created:</span>
+                      <span className="text-xs text-gray-900 dark:text-gray-100">
+                        {formatDate(userProfile.created_at)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-gray-500 dark:text-gray-400">Updated:</span>
+                      <span className="text-xs text-gray-900 dark:text-gray-100">
+                        {formatDate(userProfile.updated_at)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table Layout */}
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Name
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Email
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Phone
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Role
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Created
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Updated
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                {users.map((userProfile) => (
+                  <tr key={userProfile.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                      {getUserDisplayName(userProfile)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                      {userProfile.email || 'N/A'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                      {userProfile.phone || 'N/A'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm">
+                      <div className="flex gap-2">
+                        {userProfile.isadmin && (
+                          <span className="px-2 py-1 text-xs font-semibold bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded">
+                            Admin
+                          </span>
+                        )}
+                        {userProfile.isambassador && (
+                          <span className="px-2 py-1 text-xs font-semibold bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded">
+                            Ambassador
+                          </span>
+                        )}
+                        {!userProfile.isadmin && !userProfile.isambassador && (
+                          <span className="text-gray-500 dark:text-gray-400">User</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                      {formatDate(userProfile.created_at)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                      {formatDate(userProfile.updated_at)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

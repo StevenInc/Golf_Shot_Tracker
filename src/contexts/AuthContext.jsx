@@ -265,16 +265,23 @@ export const AuthProvider = ({ children }) => {
     }
 
     // Upsert profile data to user_profile table
+    const profileUpdate = {
+      id: user.id,
+      first_name: profileData.firstName,
+      last_name: profileData.lastName,
+      nick_name: profileData.nickName,
+      email: profileData.email,
+      phone: formattedPhone,
+    }
+
+    // Add selfie_image_url if provided
+    if (profileData.selfieImageUrl !== undefined) {
+      profileUpdate.selfie_image_url = profileData.selfieImageUrl
+    }
+
     const { data, error } = await supabase
       .from('user_profile')
-      .upsert({
-        id: user.id,
-        first_name: profileData.firstName,
-        last_name: profileData.lastName,
-        nick_name: profileData.nickName,
-        email: profileData.email,
-        phone: formattedPhone,
-      })
+      .upsert(profileUpdate)
       .select()
       .single()
 

@@ -13,6 +13,7 @@ export const Admin = () => {
   const [error, setError] = useState(null)
   const [selectedImage, setSelectedImage] = useState(null)
   const [activeFilter, setActiveFilter] = useState(null) // 'admins', 'ambassadors', 'clients', 'users'
+  const [updatingUsers, setUpdatingUsers] = useState(new Set()) // Track users being updated
 
   if (loading) {
     return (
@@ -152,6 +153,42 @@ export const Admin = () => {
            user.email ||
            user.phone ||
            'N/A'
+  }
+
+  const toggleAmbassadorStatus = async (userId, currentStatus) => {
+    try {
+      setUpdatingUsers(prev => new Set(prev).add(userId))
+      setError(null)
+
+      const newStatus = !currentStatus
+
+      const { data, error: updateError } = await supabase
+        .from('user_profile')
+        .update({ isambassador: newStatus })
+        .eq('id', userId)
+        .select()
+        .single()
+
+      if (updateError) throw updateError
+
+      // Update the user in the local state
+      setUsers(prevUsers =>
+        prevUsers.map(user =>
+          user.id === userId
+            ? { ...user, isambassador: newStatus }
+            : user
+        )
+      )
+    } catch (err) {
+      console.error('Error updating ambassador status:', err)
+      setError(`Failed to update ambassador status: ${err.message}`)
+    } finally {
+      setUpdatingUsers(prev => {
+        const next = new Set(prev)
+        next.delete(userId)
+        return next
+      })
+    }
   }
 
   const handleFilter = async (filterType) => {
@@ -443,6 +480,23 @@ export const Admin = () => {
                       )}
                     </div>
                   </div>
+                  <div className="pt-2 border-t border-gray-200 dark:border-gray-600">
+                    <button
+                      onClick={() => toggleAmbassadorStatus(userProfile.id, userProfile.isambassador)}
+                      disabled={updatingUsers.has(userProfile.id)}
+                      className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                        userProfile.isambassador
+                          ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
+                          : 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800'
+                      } disabled:opacity-50 disabled:cursor-not-allowed`}
+                    >
+                      {updatingUsers.has(userProfile.id)
+                        ? 'Updating...'
+                        : userProfile.isambassador
+                        ? 'Remove Ambassador'
+                        : 'Make Ambassador'}
+                    </button>
+                  </div>
                   <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
                     <div className="flex justify-between items-center">
                       <span className="text-xs text-gray-500 dark:text-gray-400">Created:</span>
@@ -484,6 +538,9 @@ export const Admin = () => {
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                     Updated
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Actions
                   </th>
                 </tr>
               </thead>
@@ -536,6 +593,23 @@ export const Admin = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                       {formatDate(userProfile.updated_at)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm">
+                      <button
+                        onClick={() => toggleAmbassadorStatus(userProfile.id, userProfile.isambassador)}
+                        disabled={updatingUsers.has(userProfile.id)}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                          userProfile.isambassador
+                            ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
+                            : 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800'
+                        } disabled:opacity-50 disabled:cursor-not-allowed`}
+                      >
+                        {updatingUsers.has(userProfile.id)
+                          ? 'Updating...'
+                          : userProfile.isambassador
+                          ? 'Remove Ambassador'
+                          : 'Make Ambassador'}
+                      </button>
                     </td>
                   </tr>
                 ))}

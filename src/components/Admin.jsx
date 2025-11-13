@@ -11,6 +11,7 @@ export const Admin = () => {
   const [users, setUsers] = useState([])
   const [searchLoading, setSearchLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [selectedImage, setSelectedImage] = useState(null)
 
   if (loading) {
     return (
@@ -84,7 +85,39 @@ export const Admin = () => {
         return
       }
 
-      setUsers(profiles)
+      // Get all user IDs
+      const userIds = profiles.map(p => p.id)
+
+      // Fetch the latest selfie image for each user from event_registrations
+      const { data: latestSelfies, error: selfieError } = await supabase
+        .from('event_registrations')
+        .select('user_id, selfie_image_url, updated_at')
+        .in('user_id', userIds)
+        .not('selfie_image_url', 'is', null)
+        .order('updated_at', { ascending: false })
+
+      if (selfieError) {
+        console.error('Error fetching selfies:', selfieError)
+        // Continue without selfies if there's an error
+      }
+
+      // Create a map of user_id to their latest selfie
+      const selfieMap = new Map()
+      if (latestSelfies) {
+        latestSelfies.forEach(reg => {
+          if (!selfieMap.has(reg.user_id) && reg.selfie_image_url) {
+            selfieMap.set(reg.user_id, reg.selfie_image_url)
+          }
+        })
+      }
+
+      // Add selfie_image_url to each profile
+      const profilesWithSelfies = profiles.map(profile => ({
+        ...profile,
+        selfie_image_url: selfieMap.get(profile.id) || null
+      }))
+
+      setUsers(profilesWithSelfies)
     } catch (err) {
       console.error('Error searching users:', err)
       setError('Failed to search users. Please try again.')
@@ -202,20 +235,33 @@ export const Admin = () => {
               >
                 <div className="space-y-2">
                   <div className="flex justify-between items-start">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                        {getUserDisplayName(userProfile)}
-                      </p>
-                      {userProfile.email && (
-                        <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                          {userProfile.email}
-                        </p>
+                    <div className="flex items-start gap-3 flex-1">
+                      {userProfile.selfie_image_url && (
+                        <img
+                          src={userProfile.selfie_image_url}
+                          alt="Profile"
+                          className="w-24 h-24 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                          onClick={() => setSelectedImage(userProfile.selfie_image_url)}
+                          onError={(e) => {
+                            e.target.style.display = 'none'
+                          }}
+                        />
                       )}
-                      {userProfile.phone && (
-                        <p className="text-xs text-gray-600 dark:text-gray-400">
-                          {userProfile.phone}
+                      <div>
+                        <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                          {getUserDisplayName(userProfile)}
                         </p>
-                      )}
+                        {userProfile.email && (
+                          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                            {userProfile.email}
+                          </p>
+                        )}
+                        {userProfile.phone && (
+                          <p className="text-xs text-gray-600 dark:text-gray-400">
+                            {userProfile.phone}
+                          </p>
+                        )}
+                      </div>
                     </div>
                     <div className="flex gap-2">
                       {userProfile.isadmin && (
@@ -278,7 +324,22 @@ export const Admin = () => {
                 {users.map((userProfile) => (
                   <tr key={userProfile.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {getUserDisplayName(userProfile)}
+                      <div className="flex items-center gap-3">
+                        {userProfile.selfie_image_url && (
+                          <img
+                            src={userProfile.selfie_image_url}
+                            alt="Profile"
+                            className="w-20 h-20 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                            onClick={() => setSelectedImage(userProfile.selfie_image_url)}
+                            onError={(e) => {
+                              e.target.style.display = 'none'
+                            }}
+                          />
+                        )}
+                        <div>
+                          {getUserDisplayName(userProfile)}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                       {userProfile.email || 'N/A'}
@@ -313,6 +374,30 @@ export const Admin = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Image Modal */}
+      {selectedImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-75 p-4"
+          onClick={() => setSelectedImage(null)}
+        >
+          <div className="relative max-w-4xl max-h-full">
+            <button
+              className="absolute top-4 right-4 text-white hover:text-gray-300 text-4xl font-bold z-10 bg-black bg-opacity-50 rounded-full w-10 h-10 flex items-center justify-center"
+              onClick={() => setSelectedImage(null)}
+              aria-label="Close modal"
+            >
+              ×
+            </button>
+            <img
+              src={selectedImage}
+              alt="Profile"
+              className="max-w-full max-h-[90vh] rounded-lg shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            />
           </div>
         </div>
       )}

@@ -37,6 +37,7 @@ export const EventSignup = () => {
   const [error, setError] = useState(null)
   const [loadingCourses, setLoadingCourses] = useState(true)
   const [loadingEvents, setLoadingEvents] = useState(false)
+  const [selfieError, setSelfieError] = useState(false)
 
   // Load user's nickname from profile
   useEffect(() => {
@@ -203,6 +204,8 @@ export const EventSignup = () => {
           const file = new File([blob], `selfie-${Date.now()}.jpg`, { type: 'image/jpeg' })
           setSelfieFile(file)
           setSelfieImageUrl(URL.createObjectURL(blob))
+          setSelfieError(false)
+          setError(null)
         }
       }, 'image/jpeg', 0.9)
 
@@ -228,6 +231,8 @@ export const EventSignup = () => {
     if (file) {
       setSelfieFile(file)
       setSelfieImageUrl(URL.createObjectURL(file))
+      setSelfieError(false)
+      setError(null)
     }
   }
 
@@ -308,6 +313,14 @@ export const EventSignup = () => {
       return
     }
 
+    if (!selfieFile) {
+      setError('Please add a selfie photo before submitting')
+      setSelfieError(true)
+      setLoading(false)
+      return
+    }
+    setSelfieError(false)
+
     const selectedEvent = events.find(e => e.id === selectedEventId)
     if (!selectedEvent) {
       setError('Selected event not found')
@@ -316,10 +329,10 @@ export const EventSignup = () => {
     }
 
     try {
-      // Upload selfie if provided
-      let imageUrl = null
-      if (selfieFile) {
-        imageUrl = await uploadSelfie()
+      // Upload selfie (required)
+      const imageUrl = await uploadSelfie()
+      if (!imageUrl) {
+        throw new Error('Failed to upload selfie photo')
       }
 
       // Always create a new registration (allow multiple purchases)
@@ -384,11 +397,15 @@ export const EventSignup = () => {
             {/* Selfie Upload Area */}
             <div className="flex-shrink-0">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Selfie
+                Selfie <span className="text-red-500">*</span>
               </label>
               <div
                 onClick={handleSelfieClick}
-                className="w-32 h-32 rounded-full bg-gray-200 dark:bg-gray-700 border-2 border-gray-300 dark:border-gray-600 cursor-pointer hover:border-blue-500 dark:hover:border-blue-600 transition-colors flex items-center justify-center overflow-hidden"
+                className={`w-32 h-32 rounded-full bg-gray-200 dark:bg-gray-700 border-2 cursor-pointer transition-colors flex items-center justify-center overflow-hidden ${
+                  selfieError
+                    ? 'border-red-500 dark:border-red-500'
+                    : 'border-gray-300 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-600'
+                }`}
               >
                 {selfieImageUrl ? (
                   <img
@@ -409,6 +426,7 @@ export const EventSignup = () => {
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                 <div>Click here to add your selfie,</div>
                 <div>used by the NMYSG cameras</div>
+                <div className="text-red-500 font-medium mt-1">Required</div>
               </p>
               <input
                 ref={fileInputRef}

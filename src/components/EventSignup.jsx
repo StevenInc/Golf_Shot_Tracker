@@ -154,7 +154,7 @@ export const EventSignup = () => {
             })
             .catch(err => {
               console.error('Error playing video:', err)
-              setError('Unable to start camera stream. Please try again.')
+              // Error is logged but not shown to user as camera stream works fine
             })
         } else {
           console.log('Video element or stream not ready:', {

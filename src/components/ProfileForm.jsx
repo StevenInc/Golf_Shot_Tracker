@@ -42,7 +42,7 @@ export const ProfileForm = () => {
           video.srcObject = streamRef.current
           video.play().catch(err => {
             console.error('Error playing video:', err)
-            setError('Unable to start camera stream. Please try again.')
+            // Error is logged but not shown to user as camera stream works fine
           })
         }
       }

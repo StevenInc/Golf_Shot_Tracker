@@ -62,7 +62,7 @@ const SignUpPage = () => {
 }
 
 const HomeRedirect = () => {
-  const { user, profile, loading } = useAuth()
+  const { user, loading } = useAuth()
 
   if (loading) {
     return (
@@ -73,18 +73,7 @@ const HomeRedirect = () => {
   }
 
   if (user) {
-    // Check if user has completed profile setup
-    const hasProfileData = profile?.first_name &&
-                          profile?.last_name &&
-                          profile?.nick_name &&
-                          profile?.email
-
-    // New users without profile data should go to /profile
-    if (!hasProfileData) {
-      return <Navigate to="/profile" replace />
-    }
-
-    // Existing users with profile data go to /dashboard
+    // Always redirect authenticated users to /dashboard
     return <Navigate to="/dashboard" replace />
   }
 

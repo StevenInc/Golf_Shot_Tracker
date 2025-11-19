@@ -6,6 +6,7 @@ import { formatPhoneNumber } from '../lib/phoneUtils'
 
 export const Admin = () => {
   const { profile, user, loading } = useAuth()
+  const [activeView, setActiveView] = useState('users') // 'users' or 'events'
   const [searchQuery, setSearchQuery] = useState('')
   const [searchType, setSearchType] = useState('email') // 'email' or 'phone'
   const [users, setUsers] = useState([])
@@ -305,9 +306,37 @@ export const Admin = () => {
         <h2 className="text-2xl font-bold mb-4 text-gray-900 dark:text-gray-100">
           Admin Dashboard
         </h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">
-          Search for user profiles by phone number or email address, or use quick links to filter users.
-        </p>
+
+        {/* Menu Navigation */}
+        <div className="flex gap-3 mb-6 border-b border-gray-200 dark:border-gray-700">
+          <button
+            onClick={() => setActiveView('users')}
+            className={`px-6 py-3 font-medium transition-colors border-b-2 ${
+              activeView === 'users'
+                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+            }`}
+          >
+            Users
+          </button>
+          <button
+            onClick={() => setActiveView('events')}
+            className={`px-6 py-3 font-medium transition-colors border-b-2 ${
+              activeView === 'events'
+                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+            }`}
+          >
+            Events
+          </button>
+        </div>
+
+        {/* Users View */}
+        {activeView === 'users' && (
+          <>
+            <p className="text-gray-600 dark:text-gray-400 mb-4">
+              Search for user profiles by phone number or email address, or use quick links to filter users.
+            </p>
 
         {/* Quick Links */}
         <div className="flex flex-wrap gap-3 mt-4">
@@ -356,79 +385,78 @@ export const Admin = () => {
             Users
           </button>
         </div>
-      </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-        <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-          Search Users
-        </h3>
-
-        <form onSubmit={handleSearch} className="mb-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
-              <div className="flex gap-2 mb-2">
-                <label className="flex items-center">
-                  <input
-                    type="radio"
-                    name="searchType"
-                    value="email"
-                    checked={searchType === 'email'}
-                    onChange={(e) => setSearchType(e.target.value)}
-                    className="mr-2"
-                  />
-                  <span className="text-gray-700 dark:text-gray-300">Email</span>
-                </label>
-                <label className="flex items-center ml-4">
-                  <input
-                    type="radio"
-                    name="searchType"
-                    value="phone"
-                    checked={searchType === 'phone'}
-                    onChange={(e) => setSearchType(e.target.value)}
-                    className="mr-2"
-                  />
-                  <span className="text-gray-700 dark:text-gray-300">Phone</span>
-                </label>
-              </div>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={searchType === 'email' ? 'Enter email address' : 'Enter phone number'}
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={searchLoading}
-              className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors"
-            >
-              {searchLoading ? 'Searching...' : 'Search'}
-            </button>
-          </div>
-        </form>
-
-        {error && (
-          <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
-            {error}
-          </div>
-        )}
-
-        {!searchLoading && !error && users.length === 0 && searchQuery && (
-          <p className="text-gray-600 dark:text-gray-400">
-            No users found matching your search.
-          </p>
-        )}
-      </div>
-
-      {users.length > 0 && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
           <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-            {activeFilter
-              ? `${activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1)} (${users.length} ${users.length === 1 ? 'user' : 'users'})`
-              : `Search Results (${users.length} ${users.length === 1 ? 'user' : 'users'})`
-            }
+            Search Users
           </h3>
+
+          <form onSubmit={handleSearch} className="mb-4">
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <div className="flex gap-2 mb-2">
+                  <label className="flex items-center">
+                    <input
+                      type="radio"
+                      name="searchType"
+                      value="email"
+                      checked={searchType === 'email'}
+                      onChange={(e) => setSearchType(e.target.value)}
+                      className="mr-2"
+                    />
+                    <span className="text-gray-700 dark:text-gray-300">Email</span>
+                  </label>
+                  <label className="flex items-center ml-4">
+                    <input
+                      type="radio"
+                      name="searchType"
+                      value="phone"
+                      checked={searchType === 'phone'}
+                      onChange={(e) => setSearchType(e.target.value)}
+                      className="mr-2"
+                    />
+                    <span className="text-gray-700 dark:text-gray-300">Phone</span>
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={searchType === 'email' ? 'Enter email address' : 'Enter phone number'}
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={searchLoading}
+                className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors"
+              >
+                {searchLoading ? 'Searching...' : 'Search'}
+              </button>
+            </div>
+          </form>
+
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+              {error}
+            </div>
+          )}
+
+          {!searchLoading && !error && users.length === 0 && searchQuery && (
+            <p className="text-gray-600 dark:text-gray-400">
+              No users found matching your search.
+            </p>
+          )}
+        </div>
+
+        {users.length > 0 && (
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
+              {activeFilter
+                ? `${activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1)} (${users.length} ${users.length === 1 ? 'user' : 'users'})`
+                : `Search Results (${users.length} ${users.length === 1 ? 'user' : 'users'})`
+              }
+            </h3>
 
           {/* Mobile/Tablet Card Layout */}
           <div className="lg:hidden space-y-4">
@@ -618,6 +646,23 @@ export const Admin = () => {
           </div>
         </div>
       )}
+          </>
+        )}
+
+        {/* Events View */}
+        {activeView === 'events' && (
+          <div className="mt-4">
+            <p className="text-gray-600 dark:text-gray-400 mb-4">
+              Manage events and registrations.
+            </p>
+            <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+              <p className="text-gray-600 dark:text-gray-400">
+                Events management coming soon...
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Image Modal */}
       {selectedImage && (

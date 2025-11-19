@@ -45,18 +45,35 @@ export const EventForm = () => {
 
       // Parse expiration_date if it exists
       if (eventData.expiration_date) {
-        const expiration = new Date(eventData.expiration_date)
-        // Convert to local timezone for date input (YYYY-MM-DD)
-        const year = expiration.getFullYear()
-        const month = String(expiration.getMonth() + 1).padStart(2, '0')
-        const day = String(expiration.getDate()).padStart(2, '0')
-        const localDate = `${year}-${month}-${day}`
-        // Convert to local timezone for time input (HH:mm)
-        const hours = String(expiration.getHours()).padStart(2, '0')
-        const minutes = String(expiration.getMinutes()).padStart(2, '0')
-        const localTime = `${hours}:${minutes}`
-        setExpirationDate(localDate)
-        setExpirationTime(localTime)
+        try {
+          const expiration = new Date(eventData.expiration_date)
+          // Check if date is valid
+          if (!isNaN(expiration.getTime())) {
+            // Convert to local timezone for date input (YYYY-MM-DD)
+            const year = expiration.getFullYear()
+            const month = String(expiration.getMonth() + 1).padStart(2, '0')
+            const day = String(expiration.getDate()).padStart(2, '0')
+            const localDate = `${year}-${month}-${day}`
+            // Convert to local timezone for time input (HH:mm)
+            const hours = String(expiration.getHours()).padStart(2, '0')
+            const minutes = String(expiration.getMinutes()).padStart(2, '0')
+            const localTime = `${hours}:${minutes}`
+            setExpirationDate(localDate)
+            setExpirationTime(localTime)
+          } else {
+            // Reset if invalid date
+            setExpirationDate('')
+            setExpirationTime('')
+          }
+        } catch (err) {
+          console.error('Error parsing expiration date:', err)
+          setExpirationDate('')
+          setExpirationTime('')
+        }
+      } else {
+        // Reset if no expiration_date
+        setExpirationDate('')
+        setExpirationTime('')
       }
     }
   }, [eventData, courses])
@@ -102,30 +119,36 @@ export const EventForm = () => {
       setError('Please enter a valid price')
       return
     }
+    if (!description.trim()) {
+      setError('Description is required')
+      return
+    }
+    if (!expirationDate) {
+      setError('Expiration date is required')
+      return
+    }
+    if (!expirationTime) {
+      setError('Expiration time is required')
+      return
+    }
 
     setLoading(true)
 
     try {
       // Combine expiration date and time into ISO string
-      let expirationDateISO = null
-      if (expirationDate && expirationTime) {
-        const expirationDateTime = new Date(`${expirationDate}T${expirationTime}`)
-        if (!isNaN(expirationDateTime.getTime())) {
-          expirationDateISO = expirationDateTime.toISOString()
-        }
-      } else if (expirationDate) {
-        // If only date is provided, set time to end of day
-        const expirationDateTime = new Date(`${expirationDate}T23:59:59`)
-        if (!isNaN(expirationDateTime.getTime())) {
-          expirationDateISO = expirationDateTime.toISOString()
-        }
+      const expirationDateTime = new Date(`${expirationDate}T${expirationTime}`)
+      if (isNaN(expirationDateTime.getTime())) {
+        setError('Please enter a valid expiration date and time')
+        setLoading(false)
+        return
       }
+      const expirationDateISO = expirationDateTime.toISOString()
 
       const eventPayload = {
         course_id: courseId,
         name: name.trim(),
         price: priceNum,
-        description: description.trim() || null,
+        description: description.trim(),
         expiration_date: expirationDateISO,
         updated_at: new Date().toISOString()
       }
@@ -265,50 +288,53 @@ export const EventForm = () => {
 
             <div>
               <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Description
+                Description <span className="text-red-500">*</span>
               </label>
               <textarea
                 id="description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                required
                 rows={4}
                 className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                placeholder="Enter event description (optional)"
+                placeholder="Enter event description"
               />
             </div>
 
             <div>
               <label htmlFor="expiration-date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Expiration Date & Time
+                Expiration Date & Time <span className="text-red-500">*</span>
               </label>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="expiration-date" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                    Date
+                    Date <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="date"
                     id="expiration-date"
                     value={expirationDate}
                     onChange={(e) => setExpirationDate(e.target.value)}
+                    required
                     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
                 <div>
                   <label htmlFor="expiration-time" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                    Time
+                    Time <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="time"
                     id="expiration-time"
                     value={expirationTime}
                     onChange={(e) => setExpirationTime(e.target.value)}
+                    required
                     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Optional: When the event registration expires
+                When the event registration expires
               </p>
             </div>
 

@@ -139,7 +139,8 @@ export const Admin = () => {
           name: event.name,
           price: event.price,
           description: event.description,
-          is_archived: event.is_archived
+          is_archived: event.is_archived,
+          expiration_date: event.expiration_date
         }
       }
     })

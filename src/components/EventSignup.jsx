@@ -107,6 +107,13 @@ export const EventSignup = () => {
     }
   }
 
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(amount)
+  }
+
   const handleSelfieClick = () => {
     // Launch front camera
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
@@ -442,7 +449,7 @@ export const EventSignup = () => {
             <div className="flex-1 space-y-4">
               <div>
                 <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  FirstName
+                  First Name
                 </label>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   {profile?.first_name || 'Not set'}
@@ -480,7 +487,7 @@ export const EventSignup = () => {
                   required
                   options={events.map((event) => ({
                     value: event.id,
-                    label: `${event.name} - $${event.price}`
+                    label: `${event.name} - ${formatCurrency(event.price)}`
                   }))}
                 />
               </div>

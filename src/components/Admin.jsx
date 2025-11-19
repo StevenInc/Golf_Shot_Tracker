@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -15,6 +15,9 @@ export const Admin = () => {
   const [selectedImage, setSelectedImage] = useState(null)
   const [activeFilter, setActiveFilter] = useState(null) // 'admins', 'ambassadors', 'clients', 'users'
   const [updatingUsers, setUpdatingUsers] = useState(new Set()) // Track users being updated
+  const [events, setEvents] = useState([])
+  const [eventsLoading, setEventsLoading] = useState(false)
+  const [archivingEvents, setArchivingEvents] = useState(new Set()) // Track events being archived
 
   if (loading) {
     return (
@@ -27,6 +30,96 @@ export const Admin = () => {
   // Redirect if user is not an admin
   if (!user || !profile?.isadmin) {
     return <Navigate to="/dashboard" replace />
+  }
+
+  // Load events when Events tab is active
+  useEffect(() => {
+    if (activeView === 'events' && user) {
+      loadEvents()
+    }
+  }, [activeView, user])
+
+  const loadEvents = async () => {
+    try {
+      setEventsLoading(true)
+      setError(null)
+
+      // Fetch all events with their course information
+      const { data, error: fetchError } = await supabase
+        .from('events')
+        .select(`
+          id,
+          course_id,
+          name,
+          price,
+          description,
+          is_archived,
+          created_at,
+          updated_at,
+          course!course_id (
+            id,
+            name
+          )
+        `)
+        .order('created_at', { ascending: false })
+
+      if (fetchError) throw fetchError
+      setEvents(data || [])
+    } catch (err) {
+      console.error('Error loading events:', err)
+      setError(`Failed to load events: ${err.message}`)
+    } finally {
+      setEventsLoading(false)
+    }
+  }
+
+  const handleArchiveEvent = async (eventId, currentArchivedStatus) => {
+    try {
+      setArchivingEvents(prev => new Set(prev).add(eventId))
+      setError(null)
+
+      const newArchivedStatus = !currentArchivedStatus
+
+      const { data, error: updateError } = await supabase
+        .from('events')
+        .update({ is_archived: newArchivedStatus })
+        .eq('id', eventId)
+        .select()
+        .single()
+
+      if (updateError) throw updateError
+
+      // Update the event in the local state
+      setEvents(prevEvents =>
+        prevEvents.map(event =>
+          event.id === eventId
+            ? { ...event, is_archived: newArchivedStatus }
+            : event
+        )
+      )
+    } catch (err) {
+      console.error('Error archiving event:', err)
+      setError(`Failed to ${currentArchivedStatus ? 'unarchive' : 'archive'} event: ${err.message}`)
+    } finally {
+      setArchivingEvents(prev => {
+        const next = new Set(prev)
+        next.delete(eventId)
+        return next
+      })
+    }
+  }
+
+  const handleEditEvent = (event) => {
+    // TODO: Implement edit functionality
+    // For now, just show an alert
+    alert(`Edit functionality for "${event.name}" coming soon!`)
+  }
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(amount)
   }
 
   // Helper function to fetch selfies for users and merge them
@@ -655,11 +748,200 @@ export const Admin = () => {
             <p className="text-gray-600 dark:text-gray-400 mb-4">
               Manage events and registrations.
             </p>
-            <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
-              <p className="text-gray-600 dark:text-gray-400">
-                Events management coming soon...
-              </p>
-            </div>
+
+            {error && (
+              <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+                {error}
+              </div>
+            )}
+
+            {eventsLoading ? (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+                <p className="text-gray-600 dark:text-gray-400">Loading events...</p>
+              </div>
+            ) : events.length === 0 ? (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+                <p className="text-gray-600 dark:text-gray-400">No events found.</p>
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+                {/* Mobile/Tablet Card Layout */}
+                <div className="lg:hidden space-y-4 p-4">
+                  {events.map((event) => (
+                    <div
+                      key={event.id}
+                      className={`bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border ${
+                        event.is_archived
+                          ? 'border-gray-300 dark:border-gray-600 opacity-60'
+                          : 'border-gray-200 dark:border-gray-600'
+                      }`}
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                                {event.name}
+                              </h3>
+                              {event.is_archived && (
+                                <span className="px-2 py-1 text-xs font-semibold bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded">
+                                  Archived
+                                </span>
+                              )}
+                            </div>
+                            {event.course && (
+                              <p className="text-sm text-gray-600 dark:text-gray-400">
+                                Course: {event.course.name}
+                              </p>
+                            )}
+                            <p className="text-lg font-bold text-blue-600 dark:text-blue-400 mt-1">
+                              {formatCurrency(event.price)}
+                            </p>
+                            {event.description && (
+                              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
+                                {event.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-2">
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => handleEditEvent(event)}
+                              className="flex-1 px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleArchiveEvent(event.id, event.is_archived)}
+                              disabled={archivingEvents.has(event.id)}
+                              className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                                event.is_archived
+                                  ? 'bg-green-600 text-white hover:bg-green-700'
+                                  : 'bg-yellow-600 text-white hover:bg-yellow-700'
+                              } disabled:opacity-50 disabled:cursor-not-allowed`}
+                            >
+                              {archivingEvents.has(event.id)
+                                ? 'Processing...'
+                                : event.is_archived
+                                ? 'Unarchive'
+                                : 'Archive'}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
+                          <div className="flex justify-between items-center">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">Created:</span>
+                            <span className="text-xs text-gray-900 dark:text-gray-100">
+                              {formatDate(event.created_at)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">Updated:</span>
+                            <span className="text-xs text-gray-900 dark:text-gray-100">
+                              {formatDate(event.updated_at)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table Layout */}
+                <div className="hidden lg:block overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead className="bg-gray-50 dark:bg-gray-700">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Event Name
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Course
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Price
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Description
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Status
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Created
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                      {events.map((event) => (
+                        <tr
+                          key={event.id}
+                          className={`hover:bg-gray-50 dark:hover:bg-gray-700 ${
+                            event.is_archived ? 'opacity-60' : ''
+                          }`}
+                        >
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
+                            {event.name}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            {event.course?.name || 'N/A'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-600 dark:text-blue-400">
+                            {formatCurrency(event.price)}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100 max-w-xs truncate">
+                            {event.description || 'N/A'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            {event.is_archived ? (
+                              <span className="px-2 py-1 text-xs font-semibold bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded">
+                                Archived
+                              </span>
+                            ) : (
+                              <span className="px-2 py-1 text-xs font-semibold bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded">
+                                Active
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            {formatDate(event.created_at)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => handleEditEvent(event)}
+                                className="px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                onClick={() => handleArchiveEvent(event.id, event.is_archived)}
+                                disabled={archivingEvents.has(event.id)}
+                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                  event.is_archived
+                                    ? 'bg-green-600 text-white hover:bg-green-700'
+                                    : 'bg-yellow-600 text-white hover:bg-yellow-700'
+                                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                              >
+                                {archivingEvents.has(event.id)
+                                  ? 'Processing...'
+                                  : event.is_archived
+                                  ? 'Unarchive'
+                                  : 'Archive'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

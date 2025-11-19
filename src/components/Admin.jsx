@@ -21,6 +21,7 @@ export const Admin = () => {
   const [eventsLoading, setEventsLoading] = useState(false)
   const [archivingEvents, setArchivingEvents] = useState(new Set()) // Track events being archived
   const [eventSearchQuery, setEventSearchQuery] = useState('')
+  const [showArchivedEvents, setShowArchivedEvents] = useState(false) // Toggle between active and archived events
 
   if (loading) {
     return (
@@ -793,6 +794,32 @@ export const Admin = () => {
               </button>
             </div>
 
+            {/* Toggle Switch for Active/Archived Events */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">
+                    Event Status
+                  </h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    {showArchivedEvents ? 'Showing archived events' : 'Showing active events'}
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showArchivedEvents}
+                    onChange={(e) => setShowArchivedEvents(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                  <span className="ml-3 text-sm font-medium text-gray-900 dark:text-gray-300">
+                    {showArchivedEvents ? 'Archived' : 'Active'}
+                  </span>
+                </label>
+              </div>
+            </div>
+
             {/* Search Box for Events */}
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
               <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
@@ -843,20 +870,25 @@ export const Admin = () => {
                 <p className="text-gray-600 dark:text-gray-400">Loading events...</p>
               </div>
             ) : (() => {
-              // Filter events based on search query
-              const filteredEvents = eventSearchQuery.trim()
-                ? events.filter((event) => {
-                    const query = eventSearchQuery.toLowerCase().trim()
-                    const eventName = (event.name || '').toLowerCase()
-                    const courseName = (event.course?.name || '').toLowerCase()
-                    const description = (event.description || '').toLowerCase()
-                    return (
-                      eventName.includes(query) ||
-                      courseName.includes(query) ||
-                      description.includes(query)
-                    )
-                  })
-                : events
+              // Filter events based on archived status and search query
+              const filteredEvents = events
+                .filter((event) => {
+                  // Filter by archived status
+                  return showArchivedEvents ? event.is_archived : !event.is_archived
+                })
+                .filter((event) => {
+                  // Filter by search query if provided
+                  if (!eventSearchQuery.trim()) return true
+                  const query = eventSearchQuery.toLowerCase().trim()
+                  const eventName = (event.name || '').toLowerCase()
+                  const courseName = (event.course?.name || '').toLowerCase()
+                  const description = (event.description || '').toLowerCase()
+                  return (
+                    eventName.includes(query) ||
+                    courseName.includes(query) ||
+                    description.includes(query)
+                  )
+                })
 
               if (filteredEvents.length === 0) {
                 return (
@@ -987,20 +1019,25 @@ export const Admin = () => {
                     </thead>
                     <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                       {(() => {
-                        // Filter events based on search query
-                        const filteredEvents = eventSearchQuery.trim()
-                          ? events.filter((event) => {
-                              const query = eventSearchQuery.toLowerCase().trim()
-                              const eventName = (event.name || '').toLowerCase()
-                              const courseName = (event.course?.name || '').toLowerCase()
-                              const description = (event.description || '').toLowerCase()
-                              return (
-                                eventName.includes(query) ||
-                                courseName.includes(query) ||
-                                description.includes(query)
-                              )
-                            })
-                          : events
+                        // Filter events based on archived status and search query
+                        const filteredEvents = events
+                          .filter((event) => {
+                            // Filter by archived status
+                            return showArchivedEvents ? event.is_archived : !event.is_archived
+                          })
+                          .filter((event) => {
+                            // Filter by search query if provided
+                            if (!eventSearchQuery.trim()) return true
+                            const query = eventSearchQuery.toLowerCase().trim()
+                            const eventName = (event.name || '').toLowerCase()
+                            const courseName = (event.course?.name || '').toLowerCase()
+                            const description = (event.description || '').toLowerCase()
+                            return (
+                              eventName.includes(query) ||
+                              courseName.includes(query) ||
+                              description.includes(query)
+                            )
+                          })
 
                         return filteredEvents.map((event) => (
                         <tr

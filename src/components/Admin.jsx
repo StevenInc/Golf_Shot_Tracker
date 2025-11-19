@@ -20,6 +20,7 @@ export const Admin = () => {
   const [events, setEvents] = useState([])
   const [eventsLoading, setEventsLoading] = useState(false)
   const [archivingEvents, setArchivingEvents] = useState(new Set()) // Track events being archived
+  const [eventSearchQuery, setEventSearchQuery] = useState('')
 
   if (loading) {
     return (
@@ -792,6 +793,20 @@ export const Admin = () => {
               </button>
             </div>
 
+            {/* Search Box for Events */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+              <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
+                Search Events
+              </h3>
+              <input
+                type="text"
+                value={eventSearchQuery}
+                onChange={(e) => setEventSearchQuery(e.target.value)}
+                placeholder="Search by event name, course, or description..."
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
             {error && (
               <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
                 {error}
@@ -802,21 +817,47 @@ export const Admin = () => {
               <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
                 <p className="text-gray-600 dark:text-gray-400">Loading events...</p>
               </div>
-            ) : events.length === 0 ? (
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
-                <p className="text-gray-600 dark:text-gray-400 mb-4">No events found.</p>
-                <button
-                  onClick={handleCreateEvent}
-                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md transition-colors"
-                >
-                  Create Your First Event
-                </button>
-              </div>
-            ) : (
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
-                {/* Mobile/Tablet Card Layout */}
-                <div className="lg:hidden space-y-4 p-4">
-                  {events.map((event) => (
+            ) : (() => {
+              // Filter events based on search query
+              const filteredEvents = eventSearchQuery.trim()
+                ? events.filter((event) => {
+                    const query = eventSearchQuery.toLowerCase().trim()
+                    const eventName = (event.name || '').toLowerCase()
+                    const courseName = (event.course?.name || '').toLowerCase()
+                    const description = (event.description || '').toLowerCase()
+                    return (
+                      eventName.includes(query) ||
+                      courseName.includes(query) ||
+                      description.includes(query)
+                    )
+                  })
+                : events
+
+              if (filteredEvents.length === 0) {
+                return (
+                  <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">
+                      {eventSearchQuery.trim()
+                        ? 'No events found matching your search.'
+                        : 'No events found.'}
+                    </p>
+                    {!eventSearchQuery.trim() && (
+                      <button
+                        onClick={handleCreateEvent}
+                        className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md transition-colors"
+                      >
+                        Create Your First Event
+                      </button>
+                    )}
+                  </div>
+                )
+              }
+
+              return (
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+                  {/* Mobile/Tablet Card Layout */}
+                  <div className="lg:hidden space-y-4 p-4">
+                    {filteredEvents.map((event) => (
                     <div
                       key={event.id}
                       className={`bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border ${
@@ -895,10 +936,10 @@ export const Admin = () => {
                       </div>
                     </div>
                   ))}
-                </div>
+                  </div>
 
-                {/* Desktop Table Layout */}
-                <div className="hidden lg:block overflow-x-auto">
+                  {/* Desktop Table Layout */}
+                  <div className="hidden lg:block overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead className="bg-gray-50 dark:bg-gray-700">
                       <tr>
@@ -926,7 +967,23 @@ export const Admin = () => {
                       </tr>
                     </thead>
                     <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                      {events.map((event) => (
+                      {(() => {
+                        // Filter events based on search query
+                        const filteredEvents = eventSearchQuery.trim()
+                          ? events.filter((event) => {
+                              const query = eventSearchQuery.toLowerCase().trim()
+                              const eventName = (event.name || '').toLowerCase()
+                              const courseName = (event.course?.name || '').toLowerCase()
+                              const description = (event.description || '').toLowerCase()
+                              return (
+                                eventName.includes(query) ||
+                                courseName.includes(query) ||
+                                description.includes(query)
+                              )
+                            })
+                          : events
+
+                        return filteredEvents.map((event) => (
                         <tr
                           key={event.id}
                           className={`hover:bg-gray-50 dark:hover:bg-gray-700 ${
@@ -985,12 +1042,14 @@ export const Admin = () => {
                             </div>
                           </td>
                         </tr>
-                      ))}
+                        ))
+                      })()}
                     </tbody>
                   </table>
                 </div>
               </div>
-            )}
+              )
+            })()}
           </div>
         )}
       </div>

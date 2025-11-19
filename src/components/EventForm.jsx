@@ -25,6 +25,26 @@ export const EventForm = () => {
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(false)
 
+  // Format number to dollar format (e.g., 10.5 -> "$10.50")
+  const formatCurrency = (value) => {
+    if (!value && value !== 0) return ''
+    // Remove all non-numeric characters except decimal point
+    const numericValue = value.toString().replace(/[^\d.]/g, '')
+    if (!numericValue) return ''
+    const num = parseFloat(numericValue)
+    if (isNaN(num)) return ''
+    // Format to 2 decimal places
+    return `$${num.toFixed(2)}`
+  }
+
+  // Parse dollar format to number (e.g., "$10.50" -> 10.5)
+  const parseCurrency = (value) => {
+    if (!value) return ''
+    // Remove dollar sign, commas, and spaces
+    const numericValue = value.toString().replace(/[$,\s]/g, '')
+    return numericValue
+  }
+
   // Redirect if user is not an admin
   if (!authLoading && (!user || !profile?.isadmin)) {
     return <Navigate to="/dashboard" replace />
@@ -40,7 +60,7 @@ export const EventForm = () => {
     if (eventData && courses.length > 0) {
       setCourseId(eventData.course_id || '')
       setName(eventData.name || '')
-      setPrice(eventData.price?.toString() || '')
+      setPrice(eventData.price ? formatCurrency(eventData.price) : '')
       setDescription(eventData.description || '')
 
       // Parse expiration_date if it exists
@@ -114,7 +134,8 @@ export const EventForm = () => {
       setError('Price is required')
       return
     }
-    const priceNum = parseFloat(price)
+    // Parse currency format to number
+    const priceNum = parseFloat(parseCurrency(price))
     if (isNaN(priceNum) || priceNum < 0) {
       setError('Please enter a valid price')
       return
@@ -274,15 +295,44 @@ export const EventForm = () => {
                 Price ($) <span className="text-red-500">*</span>
               </label>
               <input
-                type="number"
+                type="text"
                 id="price"
                 value={price}
-                onChange={(e) => setPrice(e.target.value)}
+                onChange={(e) => {
+                  const inputValue = e.target.value
+                  // Allow empty input
+                  if (!inputValue) {
+                    setPrice('')
+                    return
+                  }
+                  // Remove all non-numeric characters except decimal point
+                  let numericValue = inputValue.replace(/[^\d.]/g, '')
+                  // Prevent multiple decimal points
+                  const parts = numericValue.split('.')
+                  if (parts.length > 2) {
+                    numericValue = parts[0] + '.' + parts.slice(1).join('')
+                  }
+                  // Limit to 2 decimal places while typing
+                  if (parts.length === 2 && parts[1].length > 2) {
+                    numericValue = parts[0] + '.' + parts[1].substring(0, 2)
+                  }
+                  // Always show with dollar sign
+                  setPrice(numericValue ? `$${numericValue}` : '')
+                }}
+                onBlur={(e) => {
+                  // Ensure proper formatting on blur (always 2 decimal places)
+                  if (e.target.value) {
+                    const parsed = parseCurrency(e.target.value)
+                    if (parsed) {
+                      setPrice(formatCurrency(parsed))
+                    } else {
+                      setPrice('')
+                    }
+                  }
+                }}
                 required
-                min="0"
-                step="0.01"
                 className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="0.00"
+                placeholder="$0.00"
               />
             </div>
 

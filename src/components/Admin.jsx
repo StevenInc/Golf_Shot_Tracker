@@ -946,15 +946,9 @@ export const Admin = () => {
                         </div>
                         <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
                           <div className="flex justify-between items-center">
-                            <span className="text-xs text-gray-500 dark:text-gray-400">Created:</span>
+                            <span className="text-xs text-gray-500 dark:text-gray-400">Expiration:</span>
                             <span className="text-xs text-gray-900 dark:text-gray-100">
-                              {formatDate(event.created_at)}
-                            </span>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-xs text-gray-500 dark:text-gray-400">Updated:</span>
-                            <span className="text-xs text-gray-900 dark:text-gray-100">
-                              {formatDate(event.updated_at)}
+                              {formatDate(event.expiration_date)}
                             </span>
                           </div>
                         </div>
@@ -984,7 +978,7 @@ export const Admin = () => {
                           Status
                         </th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                          Created
+                          Expiration
                         </th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                           Actions
@@ -1039,7 +1033,7 @@ export const Admin = () => {
                             )}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                            {formatDate(event.created_at)}
+                            {formatDate(event.expiration_date)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm">
                             <div className="flex gap-2">

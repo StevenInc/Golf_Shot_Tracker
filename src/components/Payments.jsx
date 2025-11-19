@@ -12,6 +12,7 @@ import {
   useStripe,
   useElements
 } from '@stripe/react-stripe-js'
+import { Header } from './Header'
 
 // Initialize Stripe (using publishable key from environment)
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '')
@@ -191,6 +192,12 @@ export const Payments = () => {
   const [error, setError] = useState(null)
   const [paymentMethod, setPaymentMethod] = useState('card') // 'card', 'google', 'apple'
 
+  // Determine if user has profile data for Header
+  const hasProfileData = profile?.first_name &&
+                         profile?.last_name &&
+                         profile?.nick_name &&
+                         profile?.email
+
   // Check if this is an event registration payment
   const isEventPayment = location.state?.type === 'event'
   const eventData = isEventPayment ? location.state : null
@@ -260,8 +267,10 @@ export const Payments = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-3 md:p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 md:p-6 max-w-2xl w-full">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <Header hasProfile={hasProfileData} />
+      <div className="flex items-center justify-center p-3 md:p-4 min-h-[calc(100vh-4rem)]">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 md:p-6 max-w-2xl w-full">
         <div className="mb-4 md:mb-6">
           <h2 className="text-2xl md:text-3xl font-bold mb-2 text-gray-900 dark:text-gray-100">
             Complete Registration
@@ -376,6 +385,7 @@ export const Payments = () => {
           By continuing, you agree to our Terms of Service and Privacy Policy.
           Your payment information is secure and encrypted.
         </p>
+        </div>
       </div>
     </div>
   )

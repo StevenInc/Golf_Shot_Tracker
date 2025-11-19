@@ -74,6 +74,7 @@ export const Admin = () => {
           price,
           description,
           is_archived,
+          expiration_date,
           created_at,
           updated_at,
           course!course_id (

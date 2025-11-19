@@ -18,6 +18,8 @@ export const EventForm = () => {
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
   const [description, setDescription] = useState('')
+  const [expirationDate, setExpirationDate] = useState('')
+  const [expirationTime, setExpirationTime] = useState('')
   const [loading, setLoading] = useState(false)
   const [loadingCourses, setLoadingCourses] = useState(true)
   const [error, setError] = useState(null)
@@ -40,6 +42,22 @@ export const EventForm = () => {
       setName(eventData.name || '')
       setPrice(eventData.price?.toString() || '')
       setDescription(eventData.description || '')
+
+      // Parse expiration_date if it exists
+      if (eventData.expiration_date) {
+        const expiration = new Date(eventData.expiration_date)
+        // Convert to local timezone for date input (YYYY-MM-DD)
+        const year = expiration.getFullYear()
+        const month = String(expiration.getMonth() + 1).padStart(2, '0')
+        const day = String(expiration.getDate()).padStart(2, '0')
+        const localDate = `${year}-${month}-${day}`
+        // Convert to local timezone for time input (HH:mm)
+        const hours = String(expiration.getHours()).padStart(2, '0')
+        const minutes = String(expiration.getMinutes()).padStart(2, '0')
+        const localTime = `${hours}:${minutes}`
+        setExpirationDate(localDate)
+        setExpirationTime(localTime)
+      }
     }
   }, [eventData, courses])
 
@@ -88,11 +106,27 @@ export const EventForm = () => {
     setLoading(true)
 
     try {
+      // Combine expiration date and time into ISO string
+      let expirationDateISO = null
+      if (expirationDate && expirationTime) {
+        const expirationDateTime = new Date(`${expirationDate}T${expirationTime}`)
+        if (!isNaN(expirationDateTime.getTime())) {
+          expirationDateISO = expirationDateTime.toISOString()
+        }
+      } else if (expirationDate) {
+        // If only date is provided, set time to end of day
+        const expirationDateTime = new Date(`${expirationDate}T23:59:59`)
+        if (!isNaN(expirationDateTime.getTime())) {
+          expirationDateISO = expirationDateTime.toISOString()
+        }
+      }
+
       const eventPayload = {
         course_id: courseId,
         name: name.trim(),
         price: priceNum,
         description: description.trim() || null,
+        expiration_date: expirationDateISO,
         updated_at: new Date().toISOString()
       }
 
@@ -241,6 +275,41 @@ export const EventForm = () => {
                 className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                 placeholder="Enter event description (optional)"
               />
+            </div>
+
+            <div>
+              <label htmlFor="expiration-date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Expiration Date & Time
+              </label>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="expiration-date" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
+                    Date
+                  </label>
+                  <input
+                    type="date"
+                    id="expiration-date"
+                    value={expirationDate}
+                    onChange={(e) => setExpirationDate(e.target.value)}
+                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="expiration-time" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
+                    Time
+                  </label>
+                  <input
+                    type="time"
+                    id="expiration-time"
+                    value={expirationTime}
+                    onChange={(e) => setExpirationTime(e.target.value)}
+                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Optional: When the event registration expires
+              </p>
             </div>
 
             <div className="flex gap-4 pt-4">

@@ -1,0 +1,268 @@
+import { useState, useEffect } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
+import { Navigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { CustomSelect } from './CustomSelect'
+
+export const EventForm = () => {
+  const { profile, user, loading: authLoading } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const eventData = location.state?.eventData || null
+  const isEditMode = !!eventData
+
+  const [courses, setCourses] = useState([])
+  const [courseId, setCourseId] = useState('')
+  const [name, setName] = useState('')
+  const [price, setPrice] = useState('')
+  const [description, setDescription] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [loadingCourses, setLoadingCourses] = useState(true)
+  const [error, setError] = useState(null)
+  const [success, setSuccess] = useState(false)
+
+  // Redirect if user is not an admin
+  if (!authLoading && (!user || !profile?.isadmin)) {
+    return <Navigate to="/dashboard" replace />
+  }
+
+  // Load courses on mount
+  useEffect(() => {
+    loadCourses()
+  }, [])
+
+  // Load event data if in edit mode
+  useEffect(() => {
+    if (eventData && courses.length > 0) {
+      setCourseId(eventData.course_id || '')
+      setName(eventData.name || '')
+      setPrice(eventData.price?.toString() || '')
+      setDescription(eventData.description || '')
+    }
+  }, [eventData, courses])
+
+  const loadCourses = async () => {
+    try {
+      setLoadingCourses(true)
+      const { data, error } = await supabase
+        .from('course')
+        .select('*')
+        .order('name')
+
+      if (error) throw error
+      setCourses(data || [])
+    } catch (err) {
+      console.error('Error loading courses:', err)
+      setError('Failed to load courses. Please refresh the page.')
+    } finally {
+      setLoadingCourses(false)
+    }
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError(null)
+    setSuccess(false)
+
+    // Validation
+    if (!courseId) {
+      setError('Please select a course')
+      return
+    }
+    if (!name.trim()) {
+      setError('Event name is required')
+      return
+    }
+    if (!price.trim()) {
+      setError('Price is required')
+      return
+    }
+    const priceNum = parseFloat(price)
+    if (isNaN(priceNum) || priceNum < 0) {
+      setError('Please enter a valid price')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const eventPayload = {
+        course_id: courseId,
+        name: name.trim(),
+        price: priceNum,
+        description: description.trim() || null,
+        updated_at: new Date().toISOString()
+      }
+
+      if (isEditMode) {
+        // Update existing event
+        const { data, error: updateError } = await supabase
+          .from('events')
+          .update(eventPayload)
+          .eq('id', eventData.id)
+          .select()
+          .single()
+
+        if (updateError) throw updateError
+
+        setSuccess(true)
+        // Navigate back to admin page after a short delay
+        setTimeout(() => {
+          navigate('/admin', { state: { activeView: 'events' } })
+        }, 1500)
+      } else {
+        // Create new event
+        const { data, error: insertError } = await supabase
+          .from('events')
+          .insert(eventPayload)
+          .select()
+          .single()
+
+        if (insertError) throw insertError
+
+        setSuccess(true)
+        // Navigate back to admin page after a short delay
+        setTimeout(() => {
+          navigate('/admin', { state: { activeView: 'events' } })
+        }, 1500)
+      }
+    } catch (err) {
+      console.error('Error saving event:', err)
+      setError(`Failed to ${isEditMode ? 'update' : 'create'} event: ${err.message}`)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleCancel = () => {
+    navigate('/admin', { state: { activeView: 'events' } })
+  }
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-gray-900 dark:text-gray-100">Loading...</div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-white dark:bg-gray-900 p-4">
+      <div className="max-w-2xl mx-auto">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              {isEditMode ? 'Edit Event' : 'Create New Event'}
+            </h2>
+            <p className="text-gray-600 dark:text-gray-400 mt-1">
+              {isEditMode ? 'Update event details below' : 'Fill in the details to create a new event'}
+            </p>
+          </div>
+
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+              {error}
+            </div>
+          )}
+
+          {success && (
+            <div className="mb-4 p-3 bg-green-100 dark:bg-green-900 border border-green-400 text-green-700 dark:text-green-300 rounded">
+              Event {isEditMode ? 'updated' : 'created'} successfully! Redirecting...
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <label htmlFor="course" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Course <span className="text-red-500">*</span>
+              </label>
+              <CustomSelect
+                id="course"
+                value={courseId}
+                onChange={(e) => setCourseId(e.target.value)}
+                disabled={loadingCourses || isEditMode}
+                placeholder="Select a course"
+                required
+                options={courses.map((course) => ({
+                  value: course.id,
+                  label: course.name
+                }))}
+              />
+              {isEditMode && (
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Course cannot be changed after event creation
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Event Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Enter event name"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="price" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Price ($) <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                id="price"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                required
+                min="0"
+                step="0.01"
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="0.00"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Description
+              </label>
+              <textarea
+                id="description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={4}
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                placeholder="Enter event description (optional)"
+              />
+            </div>
+
+            <div className="flex gap-4 pt-4">
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={loading}
+                className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading || loadingCourses}
+                className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors disabled:cursor-not-allowed"
+              >
+                {loading ? 'Saving...' : isEditMode ? 'Update Event' : 'Create Event'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  )
+}

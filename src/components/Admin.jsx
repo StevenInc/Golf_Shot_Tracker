@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatPhoneNumber } from '../lib/phoneUtils'
 
 export const Admin = () => {
   const { profile, user, loading } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
   const [activeView, setActiveView] = useState('users') // 'users' or 'events'
   const [searchQuery, setSearchQuery] = useState('')
   const [searchType, setSearchType] = useState('email') // 'email' or 'phone'
@@ -32,11 +34,29 @@ export const Admin = () => {
     return <Navigate to="/dashboard" replace />
   }
 
+  // Handle activeView from location state (when returning from EventForm)
+  useEffect(() => {
+    if (location.state?.activeView) {
+      const targetView = location.state.activeView
+      setActiveView(targetView)
+      // Reload events if returning to events view
+      if (targetView === 'events' && user) {
+        // Use setTimeout to ensure state update happens first
+        setTimeout(() => {
+          loadEvents()
+        }, 0)
+      }
+      // Clear the state to avoid setting it again on next render
+      window.history.replaceState({}, document.title)
+    }
+  }, [location.state, user])
+
   // Load events when Events tab is active
   useEffect(() => {
     if (activeView === 'events' && user) {
       loadEvents()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeView, user])
 
   const loadEvents = async () => {
@@ -110,9 +130,22 @@ export const Admin = () => {
   }
 
   const handleEditEvent = (event) => {
-    // TODO: Implement edit functionality
-    // For now, just show an alert
-    alert(`Edit functionality for "${event.name}" coming soon!`)
+    navigate('/admin/event-form', {
+      state: {
+        eventData: {
+          id: event.id,
+          course_id: event.course_id,
+          name: event.name,
+          price: event.price,
+          description: event.description,
+          is_archived: event.is_archived
+        }
+      }
+    })
+  }
+
+  const handleCreateEvent = () => {
+    navigate('/admin/event-form')
   }
 
   const formatCurrency = (amount) => {
@@ -745,9 +778,17 @@ export const Admin = () => {
         {/* Events View */}
         {activeView === 'events' && (
           <div className="mt-4">
-            <p className="text-gray-600 dark:text-gray-400 mb-4">
-              Manage events and registrations.
-            </p>
+            <div className="flex justify-between items-center mb-4">
+              <p className="text-gray-600 dark:text-gray-400">
+                Manage events and registrations.
+              </p>
+              <button
+                onClick={handleCreateEvent}
+                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md transition-colors"
+              >
+                Create New Event
+              </button>
+            </div>
 
             {error && (
               <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
@@ -761,7 +802,13 @@ export const Admin = () => {
               </div>
             ) : events.length === 0 ? (
               <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
-                <p className="text-gray-600 dark:text-gray-400">No events found.</p>
+                <p className="text-gray-600 dark:text-gray-400 mb-4">No events found.</p>
+                <button
+                  onClick={handleCreateEvent}
+                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md transition-colors"
+                >
+                  Create Your First Event
+                </button>
               </div>
             ) : (
               <div className="bg-white dark:bg-gray-800 rounded-lg shadow">

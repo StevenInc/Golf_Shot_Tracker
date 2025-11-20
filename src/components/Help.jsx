@@ -29,7 +29,14 @@ export const Help = () => {
           </h1>
 
           <p className="text-gray-700 dark:text-gray-300 mb-8">
-            Please reach us at info@nevermissyourshotgolf.com if you cannot find an answer to your question.
+            Please reach us at{' '}
+            <a
+              href="mailto:info@nevermissyourshotgolf.com"
+              className="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 underline"
+            >
+              info@nevermissyourshotgolf.com
+            </a>{' '}
+            if you cannot find an answer to your question.
           </p>
 
           {/* FAQ Section */}

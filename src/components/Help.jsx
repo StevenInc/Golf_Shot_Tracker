@@ -25,40 +25,49 @@ export const Help = () => {
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
           <h1 className="text-4xl font-bold mb-6 text-gray-900 dark:text-gray-100">
-            Help / About Us
+            Frequently Asked Questions
           </h1>
 
-          {/* About Us Section */}
-          <section className="mb-8">
-            <h2 className="text-2xl font-semibold mb-4 text-gray-900 dark:text-gray-100">
-              About NMYSG
-            </h2>
-            <p className="text-gray-700 dark:text-gray-300 mb-4 leading-relaxed">
-              Welcome to NMYSG! We are dedicated to providing an exceptional golfing experience
-              for our members. Our platform allows you to register for events, track your
-              purchase history, and participate in various golf tournaments and activities.
-            </p>
-            <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-              Whether you're a seasoned golfer or just starting out, NMYSG offers something for
-              everyone. Join our community and discover the joy of golf!
-            </p>
-          </section>
+          <p className="text-gray-700 dark:text-gray-300 mb-8">
+            Please reach us at info@nevermissyourshotgolf.com if you cannot find an answer to your question.
+          </p>
 
-          {/* Help Section */}
+          {/* FAQ Section */}
           <section className="mb-8">
-            <h2 className="text-2xl font-semibold mb-4 text-gray-900 dark:text-gray-100">
-              Frequently Asked Questions
-            </h2>
-
             <div className="space-y-6">
+              <div>
+                <h3 className="text-xl font-medium mb-2 text-gray-900 dark:text-gray-100">
+                  Where can I find Never Miss Your Shot Golf?
+                </h3>
+                <p className="text-gray-700 dark:text-gray-300">
+                  Check out our locations list on our App or under the Golfer Experience, Locations section
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-xl font-medium mb-2 text-gray-900 dark:text-gray-100">
+                  Do you offer golf lessons?
+                </h3>
+                <p className="text-gray-700 dark:text-gray-300">
+                  No, we are not a golf instruction company.
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-xl font-medium mb-2 text-gray-900 dark:text-gray-100">
+                  What is your refund policy?
+                </h3>
+                <p className="text-gray-700 dark:text-gray-300">
+                  Check out refund policy page under the Contact Us section.
+                </p>
+              </div>
+
               <div>
                 <h3 className="text-xl font-medium mb-2 text-gray-900 dark:text-gray-100">
                   How do I register for an event?
                 </h3>
                 <p className="text-gray-700 dark:text-gray-300">
-                  First, create an account or log in to your existing account. Then navigate to
-                  the Event Signup page to browse available events and complete your registration
-                  with payment.
+                  First, create an account or log in to your existing account. Then navigate to the Event Signup page to browse available events and complete your registration with payment.
                 </p>
               </div>
 
@@ -67,9 +76,7 @@ export const Help = () => {
                   Do I need to upload a photo?
                 </h3>
                 <p className="text-gray-700 dark:text-gray-300">
-                  Yes, when registering for an event, you'll be asked to take or upload a selfie
-                  photo. This photo is used by our NMYSG cameras for event identification and
-                  tracking.
+                  Yes, when registering for an event, you'll be asked to take or upload a selfie photo. This photo is used by our NMYSG cameras for event identification and tracking.
                 </p>
               </div>
 
@@ -78,8 +85,7 @@ export const Help = () => {
                   How can I view my purchase history?
                 </h3>
                 <p className="text-gray-700 dark:text-gray-300">
-                  Once logged in, you can access your Purchase History from the dashboard to view
-                  all your past event registrations and payments.
+                  Once logged in, you can access your Purchase History from the dashboard to view all your past event registrations and payments.
                 </p>
               </div>
 
@@ -88,8 +94,7 @@ export const Help = () => {
                   What payment methods are accepted?
                 </h3>
                 <p className="text-gray-700 dark:text-gray-300">
-                  We accept various payment methods through our secure payment processing system.
-                  Your payment information is kept secure and encrypted.
+                  We accept various payment methods through our secure payment processing system. Your payment information is kept secure and encrypted.
                 </p>
               </div>
 
@@ -98,25 +103,10 @@ export const Help = () => {
                   I forgot my password. What should I do?
                 </h3>
                 <p className="text-gray-700 dark:text-gray-300">
-                  Click on the "Forgot Password" link on the login page, and we'll send you
-                  instructions to reset your password via email.
+                  Click on the "Forgot Password" link on the login page, and we'll send you instructions to reset your password via email.
                 </p>
               </div>
             </div>
-          </section>
-
-          {/* Contact Section */}
-          <section className="mb-8">
-            <h2 className="text-2xl font-semibold mb-4 text-gray-900 dark:text-gray-100">
-              Contact Us
-            </h2>
-            <p className="text-gray-700 dark:text-gray-300 mb-4">
-              If you need additional assistance or have questions that aren't covered here,
-              please don't hesitate to reach out to our support team.
-            </p>
-            <p className="text-gray-700 dark:text-gray-300">
-              We're here to help make your golfing experience as smooth and enjoyable as possible.
-            </p>
           </section>
 
           {/* Navigation */}

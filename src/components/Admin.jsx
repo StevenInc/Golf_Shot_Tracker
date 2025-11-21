@@ -8,7 +8,7 @@ export const Admin = () => {
   const { profile, user, loading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [activeView, setActiveView] = useState('users') // 'users' or 'events'
+  const [activeView, setActiveView] = useState('users') // 'users', 'events', or 'courses'
   const [searchQuery, setSearchQuery] = useState('')
   const [searchType, setSearchType] = useState('email') // 'email' or 'phone'
   const [users, setUsers] = useState([])
@@ -22,6 +22,15 @@ export const Admin = () => {
   const [archivingEvents, setArchivingEvents] = useState(new Set()) // Track events being archived
   const [eventSearchQuery, setEventSearchQuery] = useState('')
   const [showArchivedEvents, setShowArchivedEvents] = useState(false) // Toggle between active and archived events
+  const [courses, setCourses] = useState([])
+  const [coursesLoading, setCoursesLoading] = useState(false)
+  const [courseSearchQuery, setCourseSearchQuery] = useState('')
+  const [editingCourse, setEditingCourse] = useState(null) // Course being edited
+  const [editingCourseName, setEditingCourseName] = useState('')
+  const [deletingCourses, setDeletingCourses] = useState(new Set()) // Track courses being deleted
+  const [showCourseModal, setShowCourseModal] = useState(false)
+  const [newCourseName, setNewCourseName] = useState('')
+  const [creatingCourse, setCreatingCourse] = useState(false)
 
   if (loading) {
     return (
@@ -57,6 +66,14 @@ export const Admin = () => {
   useEffect(() => {
     if (activeView === 'events' && user) {
       loadEvents()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView, user])
+
+  // Load courses when Courses tab is active
+  useEffect(() => {
+    if (activeView === 'courses' && user) {
+      loadCourses()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeView, user])
@@ -150,6 +167,123 @@ export const Admin = () => {
 
   const handleCreateEvent = () => {
     navigate('/admin/event-form')
+  }
+
+  const loadCourses = async () => {
+    try {
+      setCoursesLoading(true)
+      setError(null)
+
+      const { data, error: fetchError } = await supabase
+        .from('course')
+        .select('*')
+        .order('name')
+
+      if (fetchError) throw fetchError
+      setCourses(data || [])
+    } catch (err) {
+      console.error('Error loading courses:', err)
+      setError(`Failed to load courses: ${err.message}`)
+    } finally {
+      setCoursesLoading(false)
+    }
+  }
+
+  const handleEditCourse = (course) => {
+    setEditingCourse(course)
+    setEditingCourseName(course.name)
+  }
+
+  const handleSaveCourse = async () => {
+    if (!editingCourseName.trim()) {
+      setError('Course name is required')
+      return
+    }
+
+    try {
+      setError(null)
+
+      const { error: updateError } = await supabase
+        .from('course')
+        .update({
+          name: editingCourseName.trim(),
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', editingCourse.id)
+
+      if (updateError) throw updateError
+
+      // Reload courses
+      await loadCourses()
+      setEditingCourse(null)
+      setEditingCourseName('')
+    } catch (err) {
+      console.error('Error updating course:', err)
+      setError(`Failed to update course: ${err.message}`)
+    }
+  }
+
+  const handleDeleteCourse = async (courseId) => {
+    if (!window.confirm('Are you sure you want to delete this course? This action cannot be undone.')) {
+      return
+    }
+
+    try {
+      setDeletingCourses(prev => new Set(prev).add(courseId))
+      setError(null)
+
+      const { error: deleteError } = await supabase
+        .from('course')
+        .delete()
+        .eq('id', courseId)
+
+      if (deleteError) throw deleteError
+
+      // Reload courses
+      await loadCourses()
+    } catch (err) {
+      console.error('Error deleting course:', err)
+      setError(`Failed to delete course: ${err.message}`)
+    } finally {
+      setDeletingCourses(prev => {
+        const next = new Set(prev)
+        next.delete(courseId)
+        return next
+      })
+    }
+  }
+
+  const handleCreateCourse = async () => {
+    if (!newCourseName.trim()) {
+      setError('Course name is required')
+      return
+    }
+
+    setCreatingCourse(true)
+    setError(null)
+
+    try {
+      const { error: insertError } = await supabase
+        .from('course')
+        .insert({
+          name: newCourseName.trim(),
+          updated_at: new Date().toISOString()
+        })
+
+      if (insertError) throw insertError
+
+      // Reload courses
+      await loadCourses()
+
+      // Close modal and reset form
+      setShowCourseModal(false)
+      setNewCourseName('')
+    } catch (err) {
+      console.error('Error creating course:', err)
+      setError(`Failed to create course: ${err.message}`)
+    } finally {
+      setCreatingCourse(false)
+    }
   }
 
   const formatCurrency = (amount) => {
@@ -458,6 +592,16 @@ export const Admin = () => {
             }`}
           >
             Events
+          </button>
+          <button
+            onClick={() => setActiveView('courses')}
+            className={`px-6 py-3 font-medium transition-colors border-b-2 ${
+              activeView === 'courses'
+                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+            }`}
+          >
+            Courses
           </button>
         </div>
 
@@ -1108,7 +1252,363 @@ export const Admin = () => {
             })()}
           </div>
         )}
+
+        {/* Courses View */}
+        {activeView === 'courses' && (
+          <div className="mt-4">
+            <div className="flex justify-between items-center mb-4">
+              <p className="text-gray-600 dark:text-gray-400">
+                Manage courses.
+              </p>
+              <button
+                onClick={() => setShowCourseModal(true)}
+                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md transition-colors"
+              >
+                Create New Course
+              </button>
+            </div>
+
+            {/* Search Box for Courses */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+              <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
+                Search Courses
+              </h3>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={courseSearchQuery}
+                  onChange={(e) => setCourseSearchQuery(e.target.value)}
+                  placeholder="Search by course name..."
+                  className="w-full px-4 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                {courseSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setCourseSearchQuery('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 focus:outline-none"
+                    aria-label="Clear search"
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {error && (
+              <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+                {error}
+              </div>
+            )}
+
+            {coursesLoading ? (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+                <p className="text-gray-600 dark:text-gray-400">Loading courses...</p>
+              </div>
+            ) : (() => {
+              // Filter courses based on search query
+              const filteredCourses = courses.filter((course) => {
+                if (!courseSearchQuery.trim()) return true
+                const query = courseSearchQuery.toLowerCase().trim()
+                const courseName = (course.name || '').toLowerCase()
+                return courseName.includes(query)
+              })
+
+              if (filteredCourses.length === 0) {
+                return (
+                  <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">
+                      {courseSearchQuery.trim()
+                        ? 'No courses found matching your search.'
+                        : 'No courses found.'}
+                    </p>
+                    {!courseSearchQuery.trim() && (
+                      <button
+                        onClick={() => setShowCourseModal(true)}
+                        className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md transition-colors"
+                      >
+                        Create Your First Course
+                      </button>
+                    )}
+                  </div>
+                )
+              }
+
+              return (
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+                  {/* Mobile/Tablet Card Layout */}
+                  <div className="lg:hidden space-y-4 p-4">
+                    {filteredCourses.map((course) => (
+                      <div
+                        key={course.id}
+                        className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
+                      >
+                        <div className="space-y-2">
+                          {editingCourse?.id === course.id ? (
+                            <div className="space-y-2">
+                              <input
+                                type="text"
+                                value={editingCourseName}
+                                onChange={(e) => setEditingCourseName(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    handleSaveCourse()
+                                  } else if (e.key === 'Escape') {
+                                    setEditingCourse(null)
+                                    setEditingCourseName('')
+                                  }
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                autoFocus
+                              />
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={handleSaveCourse}
+                                  className="flex-1 px-3 py-2 text-sm font-medium bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setEditingCourse(null)
+                                    setEditingCourseName('')
+                                  }}
+                                  className="flex-1 px-3 py-2 text-sm font-medium bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex items-start justify-between">
+                                <div className="flex-1 min-w-0">
+                                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                                    {course.name}
+                                  </h3>
+                                </div>
+                              </div>
+                              <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-2">
+                                <div className="flex gap-2">
+                                  <button
+                                    onClick={() => handleEditCourse(course)}
+                                    className="flex-1 px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteCourse(course.id)}
+                                    disabled={deletingCourses.has(course.id)}
+                                    className="flex-1 px-3 py-2 text-sm font-medium bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    {deletingCourses.has(course.id) ? 'Deleting...' : 'Delete'}
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
+                                <div className="flex justify-between items-center">
+                                  <span className="text-xs text-gray-500 dark:text-gray-400">Created:</span>
+                                  <span className="text-xs text-gray-900 dark:text-gray-100">
+                                    {formatDate(course.created_at)}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                  <span className="text-xs text-gray-500 dark:text-gray-400">Updated:</span>
+                                  <span className="text-xs text-gray-900 dark:text-gray-100">
+                                    {formatDate(course.updated_at)}
+                                  </span>
+                                </div>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table Layout */}
+                  <div className="hidden lg:block overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                      <thead className="bg-gray-50 dark:bg-gray-700">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Course Name
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Created
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Updated
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Actions
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                        {filteredCourses.map((course) => (
+                          <tr key={course.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
+                              {editingCourse?.id === course.id ? (
+                                <input
+                                  type="text"
+                                  value={editingCourseName}
+                                  onChange={(e) => setEditingCourseName(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      handleSaveCourse()
+                                    } else if (e.key === 'Escape') {
+                                      setEditingCourse(null)
+                                      setEditingCourseName('')
+                                    }
+                                  }}
+                                  className="w-full px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                  autoFocus
+                                />
+                              ) : (
+                                course.name
+                              )}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                              {formatDate(course.created_at)}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                              {formatDate(course.updated_at)}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm">
+                              {editingCourse?.id === course.id ? (
+                                <div className="flex gap-2">
+                                  <button
+                                    onClick={handleSaveCourse}
+                                    className="px-3 py-1.5 text-xs font-medium bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
+                                  >
+                                    Save
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setEditingCourse(null)
+                                      setEditingCourseName('')
+                                    }}
+                                    className="px-3 py-1.5 text-xs font-medium bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="flex gap-2">
+                                  <button
+                                    onClick={() => handleEditCourse(course)}
+                                    className="px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteCourse(course.id)}
+                                    disabled={deletingCourses.has(course.id)}
+                                    className="px-3 py-1.5 text-xs font-medium bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    {deletingCourses.has(course.id) ? 'Deleting...' : 'Delete'}
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )
+            })()}
+          </div>
+        )}
       </div>
+
+      {/* Course Creation Modal */}
+      {showCourseModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+          onClick={() => {
+            if (!creatingCourse) {
+              setShowCourseModal(false)
+              setNewCourseName('')
+              setError(null)
+            }
+          }}
+        >
+          <div
+            className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 w-full max-w-md"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+              Add New Course
+            </h3>
+
+            {error && (
+              <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+                {error}
+              </div>
+            )}
+
+            <div className="mb-4">
+              <label htmlFor="new-course-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Course Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="new-course-name"
+                value={newCourseName}
+                onChange={(e) => setNewCourseName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !creatingCourse) {
+                    e.preventDefault()
+                    handleCreateCourse()
+                  }
+                }}
+                disabled={creatingCourse}
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                placeholder="Enter course name"
+                autoFocus
+              />
+            </div>
+
+            <div className="flex gap-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCourseModal(false)
+                  setNewCourseName('')
+                  setError(null)
+                }}
+                disabled={creatingCourse}
+                className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleCreateCourse}
+                disabled={creatingCourse || !newCourseName.trim()}
+                className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors disabled:cursor-not-allowed"
+              >
+                {creatingCourse ? 'Creating...' : 'Create Course'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Image Modal */}
       {selectedImage && (

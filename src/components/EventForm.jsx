@@ -24,6 +24,9 @@ export const EventForm = () => {
   const [loadingCourses, setLoadingCourses] = useState(true)
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(false)
+  const [showCourseModal, setShowCourseModal] = useState(false)
+  const [newCourseName, setNewCourseName] = useState('')
+  const [creatingCourse, setCreatingCourse] = useState(false)
 
   // Format number to dollar format (e.g., 10.5 -> "$10.50")
   const formatCurrency = (value) => {
@@ -218,6 +221,44 @@ export const EventForm = () => {
     navigate('/admin', { state: { activeView: 'events' } })
   }
 
+  const handleCreateCourse = async () => {
+    if (!newCourseName.trim()) {
+      setError('Course name is required')
+      return
+    }
+
+    setCreatingCourse(true)
+    setError(null)
+
+    try {
+      const { data, error: insertError } = await supabase
+        .from('course')
+        .insert({
+          name: newCourseName.trim(),
+          updated_at: new Date().toISOString()
+        })
+        .select()
+        .single()
+
+      if (insertError) throw insertError
+
+      // Reload courses list
+      await loadCourses()
+
+      // Select the newly created course
+      setCourseId(data.id)
+
+      // Close modal and reset form
+      setShowCourseModal(false)
+      setNewCourseName('')
+    } catch (err) {
+      console.error('Error creating course:', err)
+      setError(`Failed to create course: ${err.message}`)
+    } finally {
+      setCreatingCourse(false)
+    }
+  }
+
   if (authLoading) {
     return (
       <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center">
@@ -253,9 +294,20 @@ export const EventForm = () => {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label htmlFor="course" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Course <span className="text-red-500">*</span>
-              </label>
+              <div className="flex items-center justify-between mb-2">
+                <label htmlFor="course" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Course <span className="text-red-500">*</span>
+                </label>
+                {!isEditMode && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCourseModal(true)}
+                    className="text-sm px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md transition-colors"
+                  >
+                    + Add New Course
+                  </button>
+                )}
+              </div>
               <CustomSelect
                 id="course"
                 value={courseId}
@@ -408,6 +460,80 @@ export const EventForm = () => {
           </form>
         </div>
       </div>
+
+      {/* Course Creation Modal */}
+      {showCourseModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+          onClick={() => {
+            if (!creatingCourse) {
+              setShowCourseModal(false)
+              setNewCourseName('')
+              setError(null)
+            }
+          }}
+        >
+          <div
+            className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 w-full max-w-md"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+              Add New Course
+            </h3>
+
+            {error && (
+              <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+                {error}
+              </div>
+            )}
+
+            <div className="mb-4">
+              <label htmlFor="new-course-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Course Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="new-course-name"
+                value={newCourseName}
+                onChange={(e) => setNewCourseName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !creatingCourse) {
+                    e.preventDefault()
+                    handleCreateCourse()
+                  }
+                }}
+                disabled={creatingCourse}
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                placeholder="Enter course name"
+                autoFocus
+              />
+            </div>
+
+            <div className="flex gap-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCourseModal(false)
+                  setNewCourseName('')
+                  setError(null)
+                }}
+                disabled={creatingCourse}
+                className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleCreateCourse}
+                disabled={creatingCourse || !newCourseName.trim()}
+                className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors disabled:cursor-not-allowed"
+              >
+                {creatingCourse ? 'Creating...' : 'Create Course'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

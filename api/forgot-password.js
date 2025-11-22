@@ -34,11 +34,15 @@ export default async function handler(req, res) {
     }
 
     // Sanitize phone number (remove non-digits)
-    phone = phone.replace(/\D/g, '')
+    let cleanPhone = phone.replace(/\D/g, '')
 
-    // Prepend '1' if it's a 10-digit number (US country code)
-    if (phone.length === 10) {
-      phone = '1' + phone
+    // Format to match database (digits only, with country code)
+    // If 10 digits, assume US and add 1
+    if (cleanPhone.length === 10) {
+      phone = '1' + cleanPhone
+    } else {
+      // Otherwise use the cleaned number
+      phone = cleanPhone
     }
 
     // Get environment variables
@@ -73,40 +77,66 @@ export default async function handler(req, res) {
     // Check if user with this phone exists in public.user_profile
     const { data: userProfile, error: profileError } = await supabaseAdmin
       .from('user_profile')
-      .select('email')
+      .select('id, email')
       .eq('phone', phone.trim())
       .single()
+
+    console.log('User profile lookup result:', { userProfile, profileError, phone: phone.trim() })
 
     if (profileError && profileError.code !== 'PGRST116') {
       console.error('Error checking user profile:', profileError)
       return res.status(500).json({ error: 'Error checking user' })
     }
 
+    console.error('Resend API response missing email ID:', userProfile)
+
     // Always return success to prevent phone enumeration (though we return masked email on success, so this is a bit moot but good practice for not found)
     if (!userProfile || !userProfile.email) {
       return res.status(200).json({
-        message: 'If an account with that phone number exists, a password reset link has been sent.'
+        message: 'If an account with that phone number exists, a password reset link has been sent.',
+        debug: {
+          userFound: !!userProfile,
+          hasEmail: !!userProfile?.email,
+          searchedPhone: phone
+        }
       })
     }
 
     const email = userProfile.email
+    const userId = userProfile.id
 
-    // Find user by email in auth.users to get the ID
-    const { data: users, error: userError } = await supabaseAdmin.auth.admin.listUsers()
+    // Get user by ID directly from auth.users
+    const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserById(userId)
 
     if (userError) {
-      console.error('Error listing users:', userError)
-      return res.status(500).json({ error: 'Error checking user' })
+      console.error('Error getting user by ID:', userError)
+      // If user not found in auth but exists in profile, we still can't reset password
+      return res.status(200).json({
+        message: 'If an account with that phone number exists, a password reset link has been sent.',
+        debug: {
+          userFound: true,
+          hasEmail: true,
+          authUserFound: false,
+          searchedPhone: phone,
+          profileEmail: email,
+          error: userError.message
+        }
+      })
     }
 
-    const user = users.users.find(u =>
-      u.email && u.email.toLowerCase() === email.toLowerCase()
-    )
+    const user = userData.user
 
     if (!user) {
-      // This shouldn't happen if the profile exists but auth user doesn't, but handle it anyway
+      // This shouldn't happen if no error returned, but handle it
       return res.status(200).json({
-        message: 'If an account with that phone number exists, a password reset link has been sent.'
+        message: 'If an account with that phone number exists, a password reset link has been sent.',
+        debug: {
+          userFound: true,
+          hasEmail: true,
+          authUserFound: false,
+          searchedPhone: phone,
+          profileEmail: email
+        }
       })
     }
 
@@ -219,7 +249,13 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         message: 'If an account with that phone number exists, a password reset link has been sent.',
-        email: email
+        email: email,
+        debug: {
+          userFound: true,
+          hasEmail: true,
+          emailSent: true,
+          searchedPhone: phone
+        }
       })
     } catch (emailError) {
       console.error('Exception while sending email:', emailError)

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { formatPhoneNumber, validatePhoneNumber } from '../lib/phoneUtils'
 
 export const ForgotPassword = () => {
   const [phone, setPhone] = useState('')
@@ -9,24 +10,12 @@ export const ForgotPassword = () => {
   const [maskedEmail, setMaskedEmail] = useState('')
   const navigate = useNavigate()
 
-  const validatePhone = (phone) => {
-    // Basic phone validation - allows various formats, strips non-digits
-    const digits = phone.replace(/\D/g, '')
-    if (!phone || !phone.trim()) {
-      return 'Phone number is required'
-    }
-    if (digits.length < 10) {
-      return 'Please enter a valid phone number'
-    }
-    return null
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
     setSuccess(false)
 
-    const phoneValidationError = validatePhone(phone)
+    const phoneValidationError = validatePhoneNumber(phone)
     if (phoneValidationError) {
       setError(phoneValidationError)
       return
@@ -40,10 +29,11 @@ export const ForgotPassword = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ phone: phone.replace(/\D/g, '') }),
+        body: JSON.stringify({ phone: formatPhoneNumber(phone) }),
       })
 
       const data = await response.json()
+      console.log('API Response:', data)
 
       if (!response.ok) {
         setError(data.error || 'Failed to send reset email')

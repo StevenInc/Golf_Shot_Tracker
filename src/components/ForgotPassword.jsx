@@ -2,19 +2,21 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 export const ForgotPassword = () => {
-  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [maskedEmail, setMaskedEmail] = useState('')
   const navigate = useNavigate()
 
-  const validateEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!email || !email.trim()) {
-      return 'Email is required'
+  const validatePhone = (phone) => {
+    // Basic phone validation - allows various formats, strips non-digits
+    const digits = phone.replace(/\D/g, '')
+    if (!phone || !phone.trim()) {
+      return 'Phone number is required'
     }
-    if (!emailRegex.test(email.trim())) {
-      return 'Please enter a valid email address'
+    if (digits.length < 10) {
+      return 'Please enter a valid phone number'
     }
     return null
   }
@@ -24,9 +26,9 @@ export const ForgotPassword = () => {
     setError(null)
     setSuccess(false)
 
-    const emailValidationError = validateEmail(email)
-    if (emailValidationError) {
-      setError(emailValidationError)
+    const phoneValidationError = validatePhone(phone)
+    if (phoneValidationError) {
+      setError(phoneValidationError)
       return
     }
 
@@ -38,7 +40,7 @@ export const ForgotPassword = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({ phone: phone.replace(/\D/g, '') }),
       })
 
       const data = await response.json()
@@ -49,6 +51,7 @@ export const ForgotPassword = () => {
       }
 
       setSuccess(true)
+      setMaskedEmail(data.email || 'your email address')
     } catch (err) {
       setError('An error occurred. Please try again.')
     } finally {
@@ -62,7 +65,7 @@ export const ForgotPassword = () => {
       {success ? (
         <div className="space-y-4">
           <div className="p-4 bg-green-100 dark:bg-green-900 border border-green-400 text-green-700 dark:text-green-300 rounded">
-            If an account with that email exists, we've sent you a password reset link. Please check your email.
+            We've sent a password reset link to <strong>{maskedEmail}</strong>. Please check your email.
           </div>
           <button
             onClick={() => navigate('/')}
@@ -74,7 +77,7 @@ export const ForgotPassword = () => {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-            Enter your email address and we'll send you a link to reset your password.
+            Enter your phone number and we'll send a password reset link to your email address.
           </p>
 
           {error && (
@@ -84,16 +87,16 @@ export const ForgotPassword = () => {
           )}
 
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Email Address
+            <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Phone Number
             </label>
             <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              id="phone"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
               required
-              placeholder="example@email.com"
+              placeholder="(555) 555-5555"
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>

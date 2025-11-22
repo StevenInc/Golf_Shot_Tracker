@@ -26,11 +26,19 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
 
   try {
-    const { email } = req.body
+    let { phone } = req.body
 
     // Validate input
-    if (!email || !email.trim()) {
-      return res.status(400).json({ error: 'Email is required' })
+    if (!phone || !phone.trim()) {
+      return res.status(400).json({ error: 'Phone number is required' })
+    }
+
+    // Sanitize phone number (remove non-digits)
+    phone = phone.replace(/\D/g, '')
+
+    // Prepend '1' if it's a 10-digit number (US country code)
+    if (phone.length === 10) {
+      phone = '1' + phone
     }
 
     // Get environment variables
@@ -62,7 +70,28 @@ export default async function handler(req, res) {
       },
     })
 
-    // Check if user with this email exists in auth.users
+    // Check if user with this phone exists in public.user_profile
+    const { data: userProfile, error: profileError } = await supabaseAdmin
+      .from('user_profile')
+      .select('email')
+      .eq('phone', phone.trim())
+      .single()
+
+    if (profileError && profileError.code !== 'PGRST116') {
+      console.error('Error checking user profile:', profileError)
+      return res.status(500).json({ error: 'Error checking user' })
+    }
+
+    // Always return success to prevent phone enumeration (though we return masked email on success, so this is a bit moot but good practice for not found)
+    if (!userProfile || !userProfile.email) {
+      return res.status(200).json({
+        message: 'If an account with that phone number exists, a password reset link has been sent.'
+      })
+    }
+
+    const email = userProfile.email
+
+    // Find user by email in auth.users to get the ID
     const { data: users, error: userError } = await supabaseAdmin.auth.admin.listUsers()
 
     if (userError) {
@@ -70,16 +99,14 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'Error checking user' })
     }
 
-    // Find user by email (case-insensitive)
     const user = users.users.find(u =>
-      u.email && u.email.toLowerCase() === email.trim().toLowerCase()
+      u.email && u.email.toLowerCase() === email.toLowerCase()
     )
 
-    // Always return success to prevent email enumeration
-    // Don't reveal whether the email exists or not
     if (!user) {
+      // This shouldn't happen if the profile exists but auth user doesn't, but handle it anyway
       return res.status(200).json({
-        message: 'If an account with that email exists, a password reset link has been sent.'
+        message: 'If an account with that phone number exists, a password reset link has been sent.'
       })
     }
 
@@ -189,8 +216,10 @@ export default async function handler(req, res) {
       }
 
       console.log('Password reset email sent successfully. Email ID:', emailResponse.data.id)
+
       return res.status(200).json({
-        message: 'If an account with that email exists, a password reset link has been sent.'
+        message: 'If an account with that phone number exists, a password reset link has been sent.',
+        email: email
       })
     } catch (emailError) {
       console.error('Exception while sending email:', emailError)

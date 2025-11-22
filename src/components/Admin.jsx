@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatPhoneNumber } from '../lib/phoneUtils'
+import { AddCourse } from './AddCourse'
 
 export const Admin = () => {
   const { profile, user, loading } = useAuth()
@@ -28,9 +29,7 @@ export const Admin = () => {
   const [editingCourse, setEditingCourse] = useState(null) // Course being edited
   const [editingCourseName, setEditingCourseName] = useState('')
   const [deletingCourses, setDeletingCourses] = useState(new Set()) // Track courses being deleted
-  const [showCourseModal, setShowCourseModal] = useState(false)
-  const [newCourseName, setNewCourseName] = useState('')
-  const [creatingCourse, setCreatingCourse] = useState(false)
+
 
   if (loading) {
     return (
@@ -253,38 +252,6 @@ export const Admin = () => {
     }
   }
 
-  const handleCreateCourse = async () => {
-    if (!newCourseName.trim()) {
-      setError('Course name is required')
-      return
-    }
-
-    setCreatingCourse(true)
-    setError(null)
-
-    try {
-      const { error: insertError } = await supabase
-        .from('course')
-        .insert({
-          name: newCourseName.trim(),
-          updated_at: new Date().toISOString()
-        })
-
-      if (insertError) throw insertError
-
-      // Reload courses
-      await loadCourses()
-
-      // Close modal and reset form
-      setShowCourseModal(false)
-      setNewCourseName('')
-    } catch (err) {
-      console.error('Error creating course:', err)
-      setError(`Failed to create course: ${err.message}`)
-    } finally {
-      setCreatingCourse(false)
-    }
-  }
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-US', {
@@ -414,10 +381,10 @@ export const Admin = () => {
 
   const getUserDisplayName = (user) => {
     return user.nick_name ||
-           `${user.first_name || ''} ${user.last_name || ''}`.trim() ||
-           user.email ||
-           user.phone ||
-           'N/A'
+      `${user.first_name || ''} ${user.last_name || ''}`.trim() ||
+      user.email ||
+      user.phone ||
+      'N/A'
   }
 
   const toggleAmbassadorStatus = async (userId, currentStatus) => {
@@ -575,31 +542,28 @@ export const Admin = () => {
         <div className="flex gap-3 mb-6 border-b border-gray-200 dark:border-gray-700">
           <button
             onClick={() => setActiveView('users')}
-            className={`px-6 py-3 font-medium transition-colors border-b-2 ${
-              activeView === 'users'
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-            }`}
+            className={`px-6 py-3 font-medium transition-colors border-b-2 ${activeView === 'users'
+              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+              }`}
           >
             Users
           </button>
           <button
             onClick={() => setActiveView('events')}
-            className={`px-6 py-3 font-medium transition-colors border-b-2 ${
-              activeView === 'events'
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-            }`}
+            className={`px-6 py-3 font-medium transition-colors border-b-2 ${activeView === 'events'
+              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+              }`}
           >
             Events
           </button>
           <button
             onClick={() => setActiveView('courses')}
-            className={`px-6 py-3 font-medium transition-colors border-b-2 ${
-              activeView === 'courses'
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-            }`}
+            className={`px-6 py-3 font-medium transition-colors border-b-2 ${activeView === 'courses'
+              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+              }`}
           >
             Courses
           </button>
@@ -612,314 +576,308 @@ export const Admin = () => {
               Search for user profiles by phone number or email address, or use quick links to filter users.
             </p>
 
-        {/* Quick Links */}
-        <div className="flex flex-wrap gap-3 mt-4">
-          <button
-            onClick={() => handleFilter('admins')}
-            disabled={searchLoading}
-            className={`px-4 py-2 rounded-md font-medium transition-colors ${
-              activeFilter === 'admins'
-                ? 'bg-red-600 text-white'
-                : 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
-            } disabled:opacity-50 disabled:cursor-not-allowed`}
-          >
-            Admins
-          </button>
-          <button
-            onClick={() => handleFilter('ambassadors')}
-            disabled={searchLoading}
-            className={`px-4 py-2 rounded-md font-medium transition-colors ${
-              activeFilter === 'ambassadors'
-                ? 'bg-blue-600 text-white'
-                : 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800'
-            } disabled:opacity-50 disabled:cursor-not-allowed`}
-          >
-            Ambassadors
-          </button>
-          <button
-            onClick={() => handleFilter('clients')}
-            disabled={searchLoading}
-            className={`px-4 py-2 rounded-md font-medium transition-colors ${
-              activeFilter === 'clients'
-                ? 'bg-green-600 text-white'
-                : 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 hover:bg-green-200 dark:hover:bg-green-800'
-            } disabled:opacity-50 disabled:cursor-not-allowed`}
-          >
-            Clients
-          </button>
-          <button
-            onClick={() => handleFilter('users')}
-            disabled={searchLoading}
-            className={`px-4 py-2 rounded-md font-medium transition-colors ${
-              activeFilter === 'users'
-                ? 'bg-gray-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600'
-            } disabled:opacity-50 disabled:cursor-not-allowed`}
-          >
-            Users
-          </button>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-            Search Users
-          </h3>
-
-          <form onSubmit={handleSearch} className="mb-4">
-            <div className="flex flex-col sm:flex-row gap-4">
-              <div className="flex-1">
-                <div className="flex gap-2 mb-2">
-                  <label className="flex items-center">
-                    <input
-                      type="radio"
-                      name="searchType"
-                      value="email"
-                      checked={searchType === 'email'}
-                      onChange={(e) => setSearchType(e.target.value)}
-                      className="mr-2"
-                    />
-                    <span className="text-gray-700 dark:text-gray-300">Email</span>
-                  </label>
-                  <label className="flex items-center ml-4">
-                    <input
-                      type="radio"
-                      name="searchType"
-                      value="phone"
-                      checked={searchType === 'phone'}
-                      onChange={(e) => setSearchType(e.target.value)}
-                      className="mr-2"
-                    />
-                    <span className="text-gray-700 dark:text-gray-300">Phone</span>
-                  </label>
-                </div>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={searchType === 'email' ? 'Enter email address' : 'Enter phone number'}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
+            {/* Quick Links */}
+            <div className="flex flex-wrap gap-3 mt-4">
               <button
-                type="submit"
+                onClick={() => handleFilter('admins')}
                 disabled={searchLoading}
-                className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors"
+                className={`px-4 py-2 rounded-md font-medium transition-colors ${activeFilter === 'admins'
+                  ? 'bg-red-600 text-white'
+                  : 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
+                  } disabled:opacity-50 disabled:cursor-not-allowed`}
               >
-                {searchLoading ? 'Searching...' : 'Search'}
+                Admins
+              </button>
+              <button
+                onClick={() => handleFilter('ambassadors')}
+                disabled={searchLoading}
+                className={`px-4 py-2 rounded-md font-medium transition-colors ${activeFilter === 'ambassadors'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800'
+                  } disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
+                Ambassadors
+              </button>
+              <button
+                onClick={() => handleFilter('clients')}
+                disabled={searchLoading}
+                className={`px-4 py-2 rounded-md font-medium transition-colors ${activeFilter === 'clients'
+                  ? 'bg-green-600 text-white'
+                  : 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 hover:bg-green-200 dark:hover:bg-green-800'
+                  } disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
+                Clients
+              </button>
+              <button
+                onClick={() => handleFilter('users')}
+                disabled={searchLoading}
+                className={`px-4 py-2 rounded-md font-medium transition-colors ${activeFilter === 'users'
+                  ? 'bg-gray-600 text-white'
+                  : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600'
+                  } disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
+                Users
               </button>
             </div>
-          </form>
 
-          {error && (
-            <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
-              {error}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+              <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
+                Search Users
+              </h3>
+
+              <form onSubmit={handleSearch} className="mb-4">
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <div className="flex-1">
+                    <div className="flex gap-2 mb-2">
+                      <label className="flex items-center">
+                        <input
+                          type="radio"
+                          name="searchType"
+                          value="email"
+                          checked={searchType === 'email'}
+                          onChange={(e) => setSearchType(e.target.value)}
+                          className="mr-2"
+                        />
+                        <span className="text-gray-700 dark:text-gray-300">Email</span>
+                      </label>
+                      <label className="flex items-center ml-4">
+                        <input
+                          type="radio"
+                          name="searchType"
+                          value="phone"
+                          checked={searchType === 'phone'}
+                          onChange={(e) => setSearchType(e.target.value)}
+                          className="mr-2"
+                        />
+                        <span className="text-gray-700 dark:text-gray-300">Phone</span>
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={searchType === 'email' ? 'Enter email address' : 'Enter phone number'}
+                      className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={searchLoading}
+                    className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors"
+                  >
+                    {searchLoading ? 'Searching...' : 'Search'}
+                  </button>
+                </div>
+              </form>
+
+              {error && (
+                <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+                  {error}
+                </div>
+              )}
+
+              {!searchLoading && !error && users.length === 0 && searchQuery && (
+                <p className="text-gray-600 dark:text-gray-400">
+                  No users found matching your search.
+                </p>
+              )}
             </div>
-          )}
 
-          {!searchLoading && !error && users.length === 0 && searchQuery && (
-            <p className="text-gray-600 dark:text-gray-400">
-              No users found matching your search.
-            </p>
-          )}
-        </div>
+            {users.length > 0 && (
+              <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
+                  {activeFilter
+                    ? `${activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1)} (${users.length} ${users.length === 1 ? 'user' : 'users'})`
+                    : `Search Results (${users.length} ${users.length === 1 ? 'user' : 'users'})`
+                  }
+                </h3>
 
-        {users.length > 0 && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-              {activeFilter
-                ? `${activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1)} (${users.length} ${users.length === 1 ? 'user' : 'users'})`
-                : `Search Results (${users.length} ${users.length === 1 ? 'user' : 'users'})`
-              }
-            </h3>
-
-          {/* Mobile/Tablet Card Layout */}
-          <div className="lg:hidden space-y-4">
-            {users.map((userProfile) => (
-              <div
-                key={userProfile.id}
-                className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-start gap-3">
-                    {userProfile.selfie_image_url && (
-                      <img
-                        src={userProfile.selfie_image_url}
-                        alt="Profile"
-                        className="w-24 h-24 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
-                        onClick={() => setSelectedImage(userProfile.selfie_image_url)}
-                        onError={(e) => {
-                          e.target.style.display = 'none'
-                        }}
-                      />
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-start gap-2 mb-1">
-                        <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words">
-                          {getUserDisplayName(userProfile)}
-                        </p>
-                        <div className="flex gap-2 flex-shrink-0">
-                          {userProfile.isadmin && (
-                            <span className="px-2 py-1 text-xs font-semibold bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded whitespace-nowrap">
-                              Admin
-                            </span>
+                {/* Mobile/Tablet Card Layout */}
+                <div className="lg:hidden space-y-4">
+                  {users.map((userProfile) => (
+                    <div
+                      key={userProfile.id}
+                      className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-start gap-3">
+                          {userProfile.selfie_image_url && (
+                            <img
+                              src={userProfile.selfie_image_url}
+                              alt="Profile"
+                              className="w-24 h-24 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                              onClick={() => setSelectedImage(userProfile.selfie_image_url)}
+                              onError={(e) => {
+                                e.target.style.display = 'none'
+                              }}
+                            />
                           )}
-                          {userProfile.isambassador && (
-                            <span className="px-2 py-1 text-xs font-semibold bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded whitespace-nowrap">
-                              Ambassador
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-start gap-2 mb-1">
+                              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words">
+                                {getUserDisplayName(userProfile)}
+                              </p>
+                              <div className="flex gap-2 flex-shrink-0">
+                                {userProfile.isadmin && (
+                                  <span className="px-2 py-1 text-xs font-semibold bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded whitespace-nowrap">
+                                    Admin
+                                  </span>
+                                )}
+                                {userProfile.isambassador && (
+                                  <span className="px-2 py-1 text-xs font-semibold bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded whitespace-nowrap">
+                                    Ambassador
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            {userProfile.email && (
+                              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 break-words">
+                                {userProfile.email}
+                              </p>
+                            )}
+                            {userProfile.phone && (
+                              <p className="text-xs text-gray-600 dark:text-gray-400 break-words">
+                                {userProfile.phone}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600">
+                          <button
+                            onClick={() => toggleAmbassadorStatus(userProfile.id, userProfile.isambassador)}
+                            disabled={updatingUsers.has(userProfile.id)}
+                            className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors ${userProfile.isambassador
+                              ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
+                              : 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800'
+                              } disabled:opacity-50 disabled:cursor-not-allowed`}
+                          >
+                            {updatingUsers.has(userProfile.id)
+                              ? 'Updating...'
+                              : userProfile.isambassador
+                                ? 'Remove Ambassador'
+                                : 'Make Ambassador'}
+                          </button>
+                        </div>
+                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
+                          <div className="flex justify-between items-center">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">Created:</span>
+                            <span className="text-xs text-gray-900 dark:text-gray-100">
+                              {formatDate(userProfile.created_at)}
                             </span>
-                          )}
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">Updated:</span>
+                            <span className="text-xs text-gray-900 dark:text-gray-100">
+                              {formatDate(userProfile.updated_at)}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                      {userProfile.email && (
-                        <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 break-words">
-                          {userProfile.email}
-                        </p>
-                      )}
-                      {userProfile.phone && (
-                        <p className="text-xs text-gray-600 dark:text-gray-400 break-words">
-                          {userProfile.phone}
-                        </p>
-                      )}
                     </div>
-                  </div>
-                  <div className="pt-2 border-t border-gray-200 dark:border-gray-600">
-                    <button
-                      onClick={() => toggleAmbassadorStatus(userProfile.id, userProfile.isambassador)}
-                      disabled={updatingUsers.has(userProfile.id)}
-                      className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                        userProfile.isambassador
-                          ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
-                          : 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800'
-                      } disabled:opacity-50 disabled:cursor-not-allowed`}
-                    >
-                      {updatingUsers.has(userProfile.id)
-                        ? 'Updating...'
-                        : userProfile.isambassador
-                        ? 'Remove Ambassador'
-                        : 'Make Ambassador'}
-                    </button>
-                  </div>
-                  <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs text-gray-500 dark:text-gray-400">Created:</span>
-                      <span className="text-xs text-gray-900 dark:text-gray-100">
-                        {formatDate(userProfile.created_at)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs text-gray-500 dark:text-gray-400">Updated:</span>
-                      <span className="text-xs text-gray-900 dark:text-gray-100">
-                        {formatDate(userProfile.updated_at)}
-                      </span>
-                    </div>
-                  </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table Layout */}
+                <div className="hidden lg:block overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead className="bg-gray-50 dark:bg-gray-700">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Name
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Email
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Phone
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Role
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Created
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Updated
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                      {users.map((userProfile) => (
+                        <tr key={userProfile.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            <div className="flex items-center gap-3">
+                              {userProfile.selfie_image_url && (
+                                <img
+                                  src={userProfile.selfie_image_url}
+                                  alt="Profile"
+                                  className="w-20 h-20 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                                  onClick={() => setSelectedImage(userProfile.selfie_image_url)}
+                                  onError={(e) => {
+                                    e.target.style.display = 'none'
+                                  }}
+                                />
+                              )}
+                              <div>
+                                {getUserDisplayName(userProfile)}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            {userProfile.email || 'N/A'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            {userProfile.phone || 'N/A'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <div className="flex gap-2">
+                              {userProfile.isadmin && (
+                                <span className="px-2 py-1 text-xs font-semibold bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded">
+                                  Admin
+                                </span>
+                              )}
+                              {userProfile.isambassador && (
+                                <span className="px-2 py-1 text-xs font-semibold bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded">
+                                  Ambassador
+                                </span>
+                              )}
+                              {!userProfile.isadmin && !userProfile.isambassador && (
+                                <span className="text-gray-500 dark:text-gray-400">User</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            {formatDate(userProfile.created_at)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            {formatDate(userProfile.updated_at)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <button
+                              onClick={() => toggleAmbassadorStatus(userProfile.id, userProfile.isambassador)}
+                              disabled={updatingUsers.has(userProfile.id)}
+                              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${userProfile.isambassador
+                                ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
+                                : 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800'
+                                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                            >
+                              {updatingUsers.has(userProfile.id)
+                                ? 'Updating...'
+                                : userProfile.isambassador
+                                  ? 'Remove Ambassador'
+                                  : 'Make Ambassador'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-            ))}
-          </div>
-
-          {/* Desktop Table Layout */}
-          <div className="hidden lg:block overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-              <thead className="bg-gray-50 dark:bg-gray-700">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Email
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Phone
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Role
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Created
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Updated
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {users.map((userProfile) => (
-                  <tr key={userProfile.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      <div className="flex items-center gap-3">
-                        {userProfile.selfie_image_url && (
-                          <img
-                            src={userProfile.selfie_image_url}
-                            alt="Profile"
-                            className="w-20 h-20 rounded-full object-cover border-2 border-gray-300 dark:border-gray-600 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
-                            onClick={() => setSelectedImage(userProfile.selfie_image_url)}
-                            onError={(e) => {
-                              e.target.style.display = 'none'
-                            }}
-                          />
-                        )}
-                        <div>
-                          {getUserDisplayName(userProfile)}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {userProfile.email || 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {userProfile.phone || 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <div className="flex gap-2">
-                        {userProfile.isadmin && (
-                          <span className="px-2 py-1 text-xs font-semibold bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded">
-                            Admin
-                          </span>
-                        )}
-                        {userProfile.isambassador && (
-                          <span className="px-2 py-1 text-xs font-semibold bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded">
-                            Ambassador
-                          </span>
-                        )}
-                        {!userProfile.isadmin && !userProfile.isambassador && (
-                          <span className="text-gray-500 dark:text-gray-400">User</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {formatDate(userProfile.created_at)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {formatDate(userProfile.updated_at)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <button
-                        onClick={() => toggleAmbassadorStatus(userProfile.id, userProfile.isambassador)}
-                        disabled={updatingUsers.has(userProfile.id)}
-                        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                          userProfile.isambassador
-                            ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
-                            : 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800'
-                        } disabled:opacity-50 disabled:cursor-not-allowed`}
-                      >
-                        {updatingUsers.has(userProfile.id)
-                          ? 'Updating...'
-                          : userProfile.isambassador
-                          ? 'Remove Ambassador'
-                          : 'Make Ambassador'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+            )}
           </>
         )}
 
@@ -1059,195 +1017,191 @@ export const Admin = () => {
                   {/* Mobile/Tablet Card Layout */}
                   <div className="lg:hidden space-y-4 p-4">
                     {filteredEvents.map((event) => (
-                    <div
-                      key={event.id}
-                      className={`bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border ${
-                        event.is_archived
+                      <div
+                        key={event.id}
+                        className={`bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border ${event.is_archived
                           ? 'border-gray-300 dark:border-gray-600 opacity-60'
                           : 'border-gray-200 dark:border-gray-600'
-                      }`}
-                    >
-                      <div className="space-y-2">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                                {event.name}
-                              </h3>
-                              {event.is_archived && (
-                                <span className="px-2 py-1 text-xs font-semibold bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded">
-                                  Archived
-                                </span>
+                          }`}
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                                  {event.name}
+                                </h3>
+                                {event.is_archived && (
+                                  <span className="px-2 py-1 text-xs font-semibold bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded">
+                                    Archived
+                                  </span>
+                                )}
+                              </div>
+                              {event.course && (
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                  Course: {event.course.name}
+                                </p>
+                              )}
+                              <p className="text-lg font-bold text-blue-600 dark:text-blue-400 mt-1">
+                                {formatCurrency(event.price)}
+                              </p>
+                              {event.description && (
+                                <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
+                                  {event.description}
+                                </p>
                               )}
                             </div>
-                            {event.course && (
-                              <p className="text-sm text-gray-600 dark:text-gray-400">
-                                Course: {event.course.name}
-                              </p>
-                            )}
-                            <p className="text-lg font-bold text-blue-600 dark:text-blue-400 mt-1">
-                              {formatCurrency(event.price)}
-                            </p>
-                            {event.description && (
-                              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-                                {event.description}
-                              </p>
-                            )}
                           </div>
-                        </div>
-                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-2">
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => handleEditEvent(event)}
-                              className="flex-1 px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              onClick={() => handleArchiveEvent(event.id, event.is_archived)}
-                              disabled={archivingEvents.has(event.id)}
-                              className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                                event.is_archived
-                                  ? 'bg-green-600 text-white hover:bg-green-700'
-                                  : 'bg-yellow-600 text-white hover:bg-yellow-700'
-                              } disabled:opacity-50 disabled:cursor-not-allowed`}
-                            >
-                              {archivingEvents.has(event.id)
-                                ? 'Processing...'
-                                : event.is_archived
-                                ? 'Unarchive'
-                                : 'Archive'}
-                            </button>
-                          </div>
-                        </div>
-                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
-                          <div className="flex justify-between items-center">
-                            <span className="text-xs text-gray-500 dark:text-gray-400">Expiration:</span>
-                            <span className="text-xs text-gray-900 dark:text-gray-100">
-                              {formatDate(event.expiration_date)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                  </div>
-
-                  {/* Desktop Table Layout */}
-                  <div className="hidden lg:block overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead className="bg-gray-50 dark:bg-gray-700">
-                      <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                          Event Name
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                          Course
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                          Price
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                          Description
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                          Status
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                          Expiration
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                          Actions
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                      {(() => {
-                        // Filter events based on archived status and search query
-                        const filteredEvents = events
-                          .filter((event) => {
-                            // Filter by archived status
-                            return showArchivedEvents ? event.is_archived : !event.is_archived
-                          })
-                          .filter((event) => {
-                            // Filter by search query if provided
-                            if (!eventSearchQuery.trim()) return true
-                            const query = eventSearchQuery.toLowerCase().trim()
-                            const eventName = (event.name || '').toLowerCase()
-                            const courseName = (event.course?.name || '').toLowerCase()
-                            const description = (event.description || '').toLowerCase()
-                            return (
-                              eventName.includes(query) ||
-                              courseName.includes(query) ||
-                              description.includes(query)
-                            )
-                          })
-
-                        return filteredEvents.map((event) => (
-                        <tr
-                          key={event.id}
-                          className={`hover:bg-gray-50 dark:hover:bg-gray-700 ${
-                            event.is_archived ? 'opacity-60' : ''
-                          }`}
-                        >
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
-                            {event.name}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                            {event.course?.name || 'N/A'}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-600 dark:text-blue-400">
-                            {formatCurrency(event.price)}
-                          </td>
-                          <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100 max-w-xs truncate">
-                            {event.description || 'N/A'}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm">
-                            {event.is_archived ? (
-                              <span className="px-2 py-1 text-xs font-semibold bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded">
-                                Archived
-                              </span>
-                            ) : (
-                              <span className="px-2 py-1 text-xs font-semibold bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded">
-                                Active
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                            {formatDate(event.expiration_date)}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                          <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-2">
                             <div className="flex gap-2">
                               <button
                                 onClick={() => handleEditEvent(event)}
-                                className="px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                                className="flex-1 px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
                               >
                                 Edit
                               </button>
                               <button
                                 onClick={() => handleArchiveEvent(event.id, event.is_archived)}
                                 disabled={archivingEvents.has(event.id)}
-                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                  event.is_archived
-                                    ? 'bg-green-600 text-white hover:bg-green-700'
-                                    : 'bg-yellow-600 text-white hover:bg-yellow-700'
-                                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                                className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${event.is_archived
+                                  ? 'bg-green-600 text-white hover:bg-green-700'
+                                  : 'bg-yellow-600 text-white hover:bg-yellow-700'
+                                  } disabled:opacity-50 disabled:cursor-not-allowed`}
                               >
                                 {archivingEvents.has(event.id)
                                   ? 'Processing...'
                                   : event.is_archived
-                                  ? 'Unarchive'
-                                  : 'Archive'}
+                                    ? 'Unarchive'
+                                    : 'Archive'}
                               </button>
                             </div>
-                          </td>
+                          </div>
+                          <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
+                            <div className="flex justify-between items-center">
+                              <span className="text-xs text-gray-500 dark:text-gray-400">Expiration:</span>
+                              <span className="text-xs text-gray-900 dark:text-gray-100">
+                                {formatDate(event.expiration_date)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table Layout */}
+                  <div className="hidden lg:block overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                      <thead className="bg-gray-50 dark:bg-gray-700">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Event Name
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Course
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Price
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Description
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Status
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Expiration
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Actions
+                          </th>
                         </tr>
-                        ))
-                      })()}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                        {(() => {
+                          // Filter events based on archived status and search query
+                          const filteredEvents = events
+                            .filter((event) => {
+                              // Filter by archived status
+                              return showArchivedEvents ? event.is_archived : !event.is_archived
+                            })
+                            .filter((event) => {
+                              // Filter by search query if provided
+                              if (!eventSearchQuery.trim()) return true
+                              const query = eventSearchQuery.toLowerCase().trim()
+                              const eventName = (event.name || '').toLowerCase()
+                              const courseName = (event.course?.name || '').toLowerCase()
+                              const description = (event.description || '').toLowerCase()
+                              return (
+                                eventName.includes(query) ||
+                                courseName.includes(query) ||
+                                description.includes(query)
+                              )
+                            })
+
+                          return filteredEvents.map((event) => (
+                            <tr
+                              key={event.id}
+                              className={`hover:bg-gray-50 dark:hover:bg-gray-700 ${event.is_archived ? 'opacity-60' : ''
+                                }`}
+                            >
+                              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
+                                {event.name}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                                {event.course?.name || 'N/A'}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-600 dark:text-blue-400">
+                                {formatCurrency(event.price)}
+                              </td>
+                              <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100 max-w-xs truncate">
+                                {event.description || 'N/A'}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                {event.is_archived ? (
+                                  <span className="px-2 py-1 text-xs font-semibold bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded">
+                                    Archived
+                                  </span>
+                                ) : (
+                                  <span className="px-2 py-1 text-xs font-semibold bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded">
+                                    Active
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                                {formatDate(event.expiration_date)}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                <div className="flex gap-2">
+                                  <button
+                                    onClick={() => handleEditEvent(event)}
+                                    className="px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    onClick={() => handleArchiveEvent(event.id, event.is_archived)}
+                                    disabled={archivingEvents.has(event.id)}
+                                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${event.is_archived
+                                      ? 'bg-green-600 text-white hover:bg-green-700'
+                                      : 'bg-yellow-600 text-white hover:bg-yellow-700'
+                                      } disabled:opacity-50 disabled:cursor-not-allowed`}
+                                  >
+                                    {archivingEvents.has(event.id)
+                                      ? 'Processing...'
+                                      : event.is_archived
+                                        ? 'Unarchive'
+                                        : 'Archive'}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        })()}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
               )
             })()}
           </div>
@@ -1260,12 +1214,7 @@ export const Admin = () => {
               <p className="text-gray-600 dark:text-gray-400">
                 Manage courses.
               </p>
-              <button
-                onClick={() => setShowCourseModal(true)}
-                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md transition-colors"
-              >
-                Create New Course
-              </button>
+              <AddCourse onCourseAdded={loadCourses} />
             </div>
 
             {/* Search Box for Courses */}
@@ -1335,12 +1284,7 @@ export const Admin = () => {
                         : 'No courses found.'}
                     </p>
                     {!courseSearchQuery.trim() && (
-                      <button
-                        onClick={() => setShowCourseModal(true)}
-                        className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md transition-colors"
-                      >
-                        Create Your First Course
-                      </button>
+                      <AddCourse onCourseAdded={loadCourses} />
                     )}
                   </div>
                 )
@@ -1535,80 +1479,6 @@ export const Admin = () => {
           </div>
         )}
       </div>
-
-      {/* Course Creation Modal */}
-      {showCourseModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
-          onClick={() => {
-            if (!creatingCourse) {
-              setShowCourseModal(false)
-              setNewCourseName('')
-              setError(null)
-            }
-          }}
-        >
-          <div
-            className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 w-full max-w-md"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
-              Add New Course
-            </h3>
-
-            {error && (
-              <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
-                {error}
-              </div>
-            )}
-
-            <div className="mb-4">
-              <label htmlFor="new-course-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Course Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                id="new-course-name"
-                value={newCourseName}
-                onChange={(e) => setNewCourseName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !creatingCourse) {
-                    e.preventDefault()
-                    handleCreateCourse()
-                  }
-                }}
-                disabled={creatingCourse}
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
-                placeholder="Enter course name"
-                autoFocus
-              />
-            </div>
-
-            <div className="flex gap-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCourseModal(false)
-                  setNewCourseName('')
-                  setError(null)
-                }}
-                disabled={creatingCourse}
-                className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleCreateCourse}
-                disabled={creatingCourse || !newCourseName.trim()}
-                className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors disabled:cursor-not-allowed"
-              >
-                {creatingCourse ? 'Creating...' : 'Create Course'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Image Modal */}
       {selectedImage && (

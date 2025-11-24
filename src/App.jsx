@@ -13,6 +13,7 @@ import { RefundForm } from './components/RefundForm'
 import { Ambassador } from './components/Ambassador'
 import { Admin } from './components/Admin'
 import { EventForm } from './components/EventForm'
+import { EditorDashboard } from './components/EditorDashboard'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { ThemeToggle } from './components/ThemeToggle'
@@ -144,6 +145,7 @@ function App() {
               <Route path="/ambassador" element={<Ambassador />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/admin/event-form" element={<EventForm />} />
+              <Route path="/editor" element={<EditorDashboard />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

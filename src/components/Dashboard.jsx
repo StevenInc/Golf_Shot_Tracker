@@ -17,7 +17,7 @@ export const Dashboard = () => {
     }
   }, [location.state])
 
-  const [enableJackpot,setEnableJackpot] = useState(true);
+  const [enableJackpot, setEnableJackpot] = useState(true);
 
   return (
     <div>
@@ -145,6 +145,27 @@ export const Dashboard = () => {
               </div>
             </Link>
           )}
+          {profile?.is_editor && (
+            <Link
+              to="/editor"
+              className="group relative bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg p-6 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-xl font-bold mb-2">Editor</h3>
+                  <p className="text-indigo-100">Access editor dashboard</p>
+                </div>
+                <svg
+                  className="w-8 h-8 transform group-hover:translate-x-1 transition-transform"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+              </div>
+            </Link>
+          )}
           {enableJackpot && (
             <div
               key="jackpot-button"
@@ -165,7 +186,7 @@ export const Dashboard = () => {
                 </svg>
               </div>
             </div>
-            )}
+          )}
         </div>
       </div>
     </div>

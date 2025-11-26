@@ -47,29 +47,35 @@ export const PurchaseHistory = () => {
 
       if (fetchError) throw fetchError
 
-      // Fetch friendly_ids from event_registrations
+      // Fetch friendly_ids and media from event_registrations
       const { data: registrationsData, error: regError } = await supabase
         .from('event_registrations')
-        .select('payment_intent_id, friendly_id')
+        .select('payment_intent_id, friendly_id, video_url, image1_url, image2_url')
         .eq('user_id', user.id)
 
       if (regError) throw regError
 
-      // Create a map of payment_intent_id -> friendly_id
-      const friendlyIdMap = {}
+      // Create a map of payment_intent_id -> registration details
+      const registrationMap = {}
       if (registrationsData) {
         registrationsData.forEach(reg => {
           if (reg.payment_intent_id) {
-            friendlyIdMap[reg.payment_intent_id] = reg.friendly_id
+            registrationMap[reg.payment_intent_id] = reg
           }
         })
       }
 
-      // Merge friendly_id into payments
-      const mergedPayments = (paymentsData || []).map(payment => ({
-        ...payment,
-        friendly_id: friendlyIdMap[payment.payment_intent_id]
-      }))
+      // Merge registration details into payments
+      const mergedPayments = (paymentsData || []).map(payment => {
+        const reg = registrationMap[payment.payment_intent_id] || {}
+        return {
+          ...payment,
+          friendly_id: reg.friendly_id,
+          video_url: reg.video_url,
+          image1_url: reg.image1_url,
+          image2_url: reg.image2_url
+        }
+      })
 
       setPayments(mergedPayments)
     } catch (err) {
@@ -190,6 +196,46 @@ export const PurchaseHistory = () => {
                       </span>
                     </div>
                   </div>
+
+                  {/* Media Section */}
+                  {(payment.video_url || payment.image1_url || payment.image2_url) && (
+                    <div className="pt-3 border-t border-gray-200 dark:border-gray-600">
+                      <p className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Event Media:</p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {payment.image1_url && (
+                          <a href={payment.image1_url} target="_blank" rel="noopener noreferrer">
+                            <img
+                              src={payment.image1_url}
+                              alt="Event Image 1"
+                              className="w-full h-20 object-cover rounded border border-gray-300 dark:border-gray-600 hover:opacity-80 transition-opacity"
+                            />
+                          </a>
+                        )}
+                        {payment.image2_url && (
+                          <a href={payment.image2_url} target="_blank" rel="noopener noreferrer">
+                            <img
+                              src={payment.image2_url}
+                              alt="Event Image 2"
+                              className="w-full h-20 object-cover rounded border border-gray-300 dark:border-gray-600 hover:opacity-80 transition-opacity"
+                            />
+                          </a>
+                        )}
+                        {payment.video_url && (
+                          <a
+                            href={payment.video_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center justify-center w-full h-20 bg-gray-200 dark:bg-gray-600 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors"
+                          >
+                            <svg className="w-8 h-8 text-gray-600 dark:text-gray-300" fill="currentColor" viewBox="0 0 20 20">
+                              <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" />
+                            </svg>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="pt-3 border-t border-gray-200 dark:border-gray-600">
                     <button
                       onClick={() => handleRefundClick(payment)}
@@ -238,8 +284,43 @@ export const PurchaseHistory = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                         {payment.course?.name || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                        {payment.events?.name || 'N/A'}
+                      <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
+                        <div>{payment.events?.name || 'N/A'}</div>
+                        {(payment.video_url || payment.image1_url || payment.image2_url) && (
+                          <div className="flex gap-2 mt-2">
+                            {payment.image1_url && (
+                              <a href={payment.image1_url} target="_blank" rel="noopener noreferrer">
+                                <img
+                                  src={payment.image1_url}
+                                  alt="Event Image 1"
+                                  className="w-16 h-16 object-cover rounded border border-gray-300 dark:border-gray-600 hover:opacity-80 transition-opacity"
+                                />
+                              </a>
+                            )}
+                            {payment.image2_url && (
+                              <a href={payment.image2_url} target="_blank" rel="noopener noreferrer">
+                                <img
+                                  src={payment.image2_url}
+                                  alt="Event Image 2"
+                                  className="w-16 h-16 object-cover rounded border border-gray-300 dark:border-gray-600 hover:opacity-80 transition-opacity"
+                                />
+                              </a>
+                            )}
+                            {payment.video_url && (
+                              <a
+                                href={payment.video_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center justify-center w-16 h-16 bg-gray-200 dark:bg-gray-600 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors"
+                                title="View Video"
+                              >
+                                <svg className="w-6 h-6 text-gray-600 dark:text-gray-300" fill="currentColor" viewBox="0 0 20 20">
+                                  <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" />
+                                </svg>
+                              </a>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
                         {formatCurrency(payment.amount_paid)}

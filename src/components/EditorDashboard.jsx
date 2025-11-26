@@ -8,6 +8,7 @@ export const EditorDashboard = () => {
     const [registrations, setRegistrations] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
+    const [uploading, setUploading] = useState({})
 
     useEffect(() => {
         if (profile?.is_editor) {
@@ -24,7 +25,10 @@ export const EditorDashboard = () => {
                 .from('event_registrations')
                 .select(`
                     *,
-                    events (name)
+                    events (name),
+                    video_url,
+                    image1_url,
+                    image2_url
                 `)
                 .eq('is_completed', false)
                 .order('created_at', { ascending: false })
@@ -80,6 +84,49 @@ export const EditorDashboard = () => {
             hour: '2-digit',
             minute: '2-digit'
         })
+    }
+
+    const handleUpload = async (regId, field, file) => {
+        if (!file) return
+
+        try {
+            setUploading(prev => ({ ...prev, [`${regId}-${field}`]: true }))
+
+            // Create a unique file path: registration_id/field_timestamp.ext
+            const fileExt = file.name.split('.').pop()
+            const fileName = `${regId}/${field}_${Date.now()}.${fileExt}`
+
+            // Upload to Supabase Storage
+            const { error: uploadError } = await supabase.storage
+                .from('event_uploads')
+                .upload(fileName, file, { upsert: true })
+
+            if (uploadError) throw uploadError
+
+            // Get Public URL
+            const { data: { publicUrl } } = supabase.storage
+                .from('event_uploads')
+                .getPublicUrl(fileName)
+
+            // Update Database
+            const { error: dbError } = await supabase
+                .from('event_registrations')
+                .update({ [field]: publicUrl })
+                .eq('id', regId)
+
+            if (dbError) throw dbError
+
+            // Update Local State
+            setRegistrations(prev => prev.map(r =>
+                r.id === regId ? { ...r, [field]: publicUrl } : r
+            ))
+
+        } catch (err) {
+            console.error('Error uploading file:', err)
+            alert(`Upload failed: ${err.message}`)
+        } finally {
+            setUploading(prev => ({ ...prev, [`${regId}-${field}`]: false }))
+        }
     }
 
     if (!profile?.is_editor) {
@@ -154,6 +201,80 @@ export const EditorDashboard = () => {
                                 </div>
                             </div>
                             <div className="pt-3 mt-3 border-t border-gray-200 dark:border-gray-600">
+                                <div className="grid grid-cols-1 gap-3 mb-3">
+                                    {/* Video Upload */}
+                                    <div className="flex items-center justify-between bg-gray-100 dark:bg-gray-800 p-2 rounded">
+                                        <div className="flex items-center gap-2 overflow-hidden">
+                                            <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">Video:</span>
+                                            {reg.video_url ? (
+                                                <a href={reg.video_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline truncate">
+                                                    View Video
+                                                </a>
+                                            ) : (
+                                                <span className="text-xs text-gray-400">None</span>
+                                            )}
+                                        </div>
+                                        <label className={`cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-xs px-2 py-1 rounded transition-colors ${uploading[`${reg.id}-video_url`] ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                                            {uploading[`${reg.id}-video_url`] ? '...' : 'Upload'}
+                                            <input
+                                                type="file"
+                                                accept="video/*"
+                                                className="hidden"
+                                                disabled={uploading[`${reg.id}-video_url`]}
+                                                onChange={(e) => handleUpload(reg.id, 'video_url', e.target.files[0])}
+                                            />
+                                        </label>
+                                    </div>
+
+                                    {/* Image 1 Upload */}
+                                    <div className="flex items-center justify-between bg-gray-100 dark:bg-gray-800 p-2 rounded">
+                                        <div className="flex items-center gap-2 overflow-hidden">
+                                            <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">Pic 1:</span>
+                                            {reg.image1_url ? (
+                                                <a href={reg.image1_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline truncate">
+                                                    View Image
+                                                </a>
+                                            ) : (
+                                                <span className="text-xs text-gray-400">None</span>
+                                            )}
+                                        </div>
+                                        <label className={`cursor-pointer bg-green-600 hover:bg-green-700 text-white text-xs px-2 py-1 rounded transition-colors ${uploading[`${reg.id}-image1_url`] ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                                            {uploading[`${reg.id}-image1_url`] ? '...' : 'Upload'}
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                className="hidden"
+                                                disabled={uploading[`${reg.id}-image1_url`]}
+                                                onChange={(e) => handleUpload(reg.id, 'image1_url', e.target.files[0])}
+                                            />
+                                        </label>
+                                    </div>
+
+                                    {/* Image 2 Upload */}
+                                    <div className="flex items-center justify-between bg-gray-100 dark:bg-gray-800 p-2 rounded">
+                                        <div className="flex items-center gap-2 overflow-hidden">
+                                            <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">Pic 2:</span>
+                                            {reg.image2_url ? (
+                                                <a href={reg.image2_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline truncate">
+                                                    View Image
+                                                </a>
+                                            ) : (
+                                                <span className="text-xs text-gray-400">None</span>
+                                            )}
+                                        </div>
+                                        <label className={`cursor-pointer bg-green-600 hover:bg-green-700 text-white text-xs px-2 py-1 rounded transition-colors ${uploading[`${reg.id}-image2_url`] ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                                            {uploading[`${reg.id}-image2_url`] ? '...' : 'Upload'}
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                className="hidden"
+                                                disabled={uploading[`${reg.id}-image2_url`]}
+                                                onChange={(e) => handleUpload(reg.id, 'image2_url', e.target.files[0])}
+                                            />
+                                        </label>
+                                    </div>
+                                </div>
+
                                 <div className="flex justify-between items-center text-xs">
                                     <span className="text-gray-500 dark:text-gray-400">Registered:</span>
                                     <span className="text-gray-900 dark:text-gray-100 font-medium">

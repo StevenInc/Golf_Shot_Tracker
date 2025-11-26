@@ -369,7 +369,8 @@ export const EventSignup = () => {
           eventName: selectedEvent.name,
           eventPrice: selectedEvent.price,
           nickname: nickname.trim(),
-          selfieImageUrl: imageUrl
+          selfieImageUrl: imageUrl,
+          friendlyId: registrationResult.friendly_id
         }
       })
     } catch (err) {
@@ -408,11 +409,10 @@ export const EventSignup = () => {
               </label>
               <div
                 onClick={handleSelfieClick}
-                className={`w-32 h-32 rounded-full bg-gray-200 dark:bg-gray-700 border-2 cursor-pointer transition-colors flex items-center justify-center overflow-hidden ${
-                  selfieError
+                className={`w-32 h-32 rounded-full bg-gray-200 dark:bg-gray-700 border-2 cursor-pointer transition-colors flex items-center justify-center overflow-hidden ${selfieError
                     ? 'border-red-500 dark:border-red-500'
                     : 'border-gray-300 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-600'
-                }`}
+                  }`}
               >
                 {selfieImageUrl ? (
                   <img

@@ -35,7 +35,10 @@ export const EditorDashboard = () => {
                     events (name),
                     video_url,
                     image1_url,
-                    image2_url
+                    video_url,
+                    image1_url,
+                    image2_url,
+                    friendly_id
                 `)
                 .eq('is_completed', false)
                 .order('created_at', { ascending: false })
@@ -288,6 +291,14 @@ export const EditorDashboard = () => {
                                         {formatDate(reg.created_at)}
                                     </span>
                                 </div>
+                                {reg.friendly_id && (
+                                    <div className="flex justify-between items-center text-xs mt-1">
+                                        <span className="text-gray-500 dark:text-gray-400">ID:</span>
+                                        <span className="text-gray-900 dark:text-gray-100 font-medium">
+                                            #{reg.friendly_id}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     ))}

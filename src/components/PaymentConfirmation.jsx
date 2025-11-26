@@ -38,6 +38,13 @@ export const PaymentConfirmation = () => {
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Event</p>
           <p className="text-gray-900 dark:text-gray-100 font-medium">{registrationData.eventName || 'N/A'}</p>
 
+          {registrationData.friendlyId && (
+            <>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 mt-3">Registration ID</p>
+              <p className="text-gray-900 dark:text-gray-100 font-medium">#{registrationData.friendlyId}</p>
+            </>
+          )}
+
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 mt-3">Course</p>
           <p className="text-gray-900 dark:text-gray-100 font-medium">{registrationData.courseName || 'N/A'}</p>
 

@@ -16,6 +16,7 @@ export const EditorDashboard = () => {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
     const [uploading, setUploading] = useState({})
+    const [notifyState, setNotifyState] = useState({})
 
     useEffect(() => {
         if (profile?.is_editor) {
@@ -136,6 +137,39 @@ export const EditorDashboard = () => {
             alert(`Upload failed: ${err.message}`)
         } finally {
             setUploading(prev => ({ ...prev, [`${regId}-${field}`]: false }))
+        }
+    }
+
+    const handleNotify = async (regId) => {
+        if (!confirm('Are you sure you want to notify the customer? This will mark the registration as completed.')) {
+            return
+        }
+
+        setNotifyState(prev => ({ ...prev, [regId]: { loading: true, error: null } }))
+
+        try {
+            const response = await fetch('/api/notify-customer', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ registrationId: regId }),
+            })
+
+            const data = await response.json()
+
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to send notification')
+            }
+
+            // Remove from list on success
+            setRegistrations(prev => prev.filter(r => r.id !== regId))
+            alert('Customer notified successfully!')
+
+        } catch (err) {
+            console.error('Error notifying customer:', err)
+            setNotifyState(prev => ({ ...prev, [regId]: { loading: false, error: err.message } }))
+            alert(`Failed to notify: ${err.message}`)
         }
     }
 
@@ -297,6 +331,34 @@ export const EditorDashboard = () => {
                                         <span className="text-gray-900 dark:text-gray-100 font-medium">
                                             #{reg.friendly_id}
                                         </span>
+                                    </div>
+                                )}
+
+                                {reg.video_url && (
+                                    <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-600">
+                                        <button
+                                            onClick={() => handleNotify(reg.id)}
+                                            disabled={notifyState[reg.id]?.loading}
+                                            className={`w-full py-2 px-4 rounded text-sm font-medium text-white transition-colors flex items-center justify-center gap-2
+                                                ${notifyState[reg.id]?.loading
+                                                    ? 'bg-gray-400 cursor-not-allowed'
+                                                    : 'bg-purple-600 hover:bg-purple-700'
+                                                }`}
+                                        >
+                                            {notifyState[reg.id]?.loading ? (
+                                                <>
+                                                    <Spinner />
+                                                    Sending...
+                                                </>
+                                            ) : (
+                                                'Notify Customer & Complete'
+                                            )}
+                                        </button>
+                                        {notifyState[reg.id]?.error && (
+                                            <p className="text-xs text-red-600 mt-1 text-center">
+                                                {notifyState[reg.id].error}
+                                            </p>
+                                        )}
                                     </div>
                                 )}
                             </div>

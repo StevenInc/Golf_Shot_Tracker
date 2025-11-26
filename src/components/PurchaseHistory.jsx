@@ -225,11 +225,12 @@ export const PurchaseHistory = () => {
                             href={payment.video_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center justify-center w-full h-20 bg-gray-200 dark:bg-gray-600 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors"
+                            className="relative flex flex-col items-center justify-center w-full h-20 bg-gradient-to-br from-purple-500 to-blue-600 rounded border border-purple-400 dark:border-purple-600 hover:from-purple-600 hover:to-blue-700 transition-all shadow-sm"
                           >
-                            <svg className="w-8 h-8 text-gray-600 dark:text-gray-300" fill="currentColor" viewBox="0 0 20 20">
-                              <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" />
+                            <svg className="w-10 h-10 text-white" fill="currentColor" viewBox="0 0 24 24">
+                              <path d="M8 5v14l11-7z" />
                             </svg>
+                            <span className="text-[10px] font-bold text-white mt-0.5">VIDEO</span>
                           </a>
                         )}
                       </div>
@@ -311,12 +312,13 @@ export const PurchaseHistory = () => {
                                 href={payment.video_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex items-center justify-center w-16 h-16 bg-gray-200 dark:bg-gray-600 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors"
+                                className="relative flex flex-col items-center justify-center w-16 h-16 bg-gradient-to-br from-purple-500 to-blue-600 rounded border border-purple-400 dark:border-purple-600 hover:from-purple-600 hover:to-blue-700 transition-all shadow-sm"
                                 title="View Video"
                               >
-                                <svg className="w-6 h-6 text-gray-600 dark:text-gray-300" fill="currentColor" viewBox="0 0 20 20">
-                                  <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" />
+                                <svg className="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                  <path d="M8 5v14l11-7z" />
                                 </svg>
+                                <span className="text-[9px] font-bold text-white">VIDEO</span>
                               </a>
                             )}
                           </div>

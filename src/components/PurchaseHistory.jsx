@@ -23,7 +23,7 @@ export const PurchaseHistory = () => {
       setLoading(true)
       setError(null)
 
-      const { data, error: fetchError } = await supabase
+      const { data: paymentsData, error: fetchError } = await supabase
         .from('payment_history')
         .select(`
           id,
@@ -47,7 +47,31 @@ export const PurchaseHistory = () => {
 
       if (fetchError) throw fetchError
 
-      setPayments(data || [])
+      // Fetch friendly_ids from event_registrations
+      const { data: registrationsData, error: regError } = await supabase
+        .from('event_registrations')
+        .select('payment_intent_id, friendly_id')
+        .eq('user_id', user.id)
+
+      if (regError) throw regError
+
+      // Create a map of payment_intent_id -> friendly_id
+      const friendlyIdMap = {}
+      if (registrationsData) {
+        registrationsData.forEach(reg => {
+          if (reg.payment_intent_id) {
+            friendlyIdMap[reg.payment_intent_id] = reg.friendly_id
+          }
+        })
+      }
+
+      // Merge friendly_id into payments
+      const mergedPayments = (paymentsData || []).map(payment => ({
+        ...payment,
+        friendly_id: friendlyIdMap[payment.payment_intent_id]
+      }))
+
+      setPayments(mergedPayments)
     } catch (err) {
       console.error('Error loading payment history:', err)
       setError('Failed to load payment history. Please try again.')
@@ -160,9 +184,9 @@ export const PurchaseHistory = () => {
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-xs text-gray-500 dark:text-gray-400">Payment ID:</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">Registration ID:</span>
                       <span className="text-xs text-gray-500 dark:text-gray-400 font-mono break-all">
-                        {payment.payment_intent_id}
+                        {payment.friendly_id || payment.payment_intent_id}
                       </span>
                     </div>
                   </div>
@@ -198,7 +222,7 @@ export const PurchaseHistory = () => {
                       Amount
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Payment ID
+                      Registration ID
                     </th>
                     <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Actions
@@ -221,7 +245,7 @@ export const PurchaseHistory = () => {
                         {formatCurrency(payment.amount_paid)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 font-mono">
-                        {payment.payment_intent_id}
+                        {payment.friendly_id || payment.payment_intent_id}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <button

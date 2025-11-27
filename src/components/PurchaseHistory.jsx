@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
+import { getOptimizedImageUrl } from '../lib/imageUtils'
 
 export const PurchaseHistory = () => {
   const { profile, user } = useAuth()
@@ -263,7 +264,7 @@ export const PurchaseHistory = () => {
                         {payment.image1_url && (
                           <a href={payment.image1_url} target="_blank" rel="noopener noreferrer">
                             <img
-                              src={payment.image1_url}
+                              src={getOptimizedImageUrl(payment.image1_url)}
                               alt="Event Image 1"
                               className="w-full h-20 object-cover rounded border border-gray-300 dark:border-gray-600 hover:opacity-80 transition-opacity"
                             />
@@ -272,7 +273,7 @@ export const PurchaseHistory = () => {
                         {payment.image2_url && (
                           <a href={payment.image2_url} target="_blank" rel="noopener noreferrer">
                             <img
-                              src={payment.image2_url}
+                              src={getOptimizedImageUrl(payment.image2_url)}
                               alt="Event Image 2"
                               className="w-full h-20 object-cover rounded border border-gray-300 dark:border-gray-600 hover:opacity-80 transition-opacity"
                             />
@@ -298,8 +299,8 @@ export const PurchaseHistory = () => {
                             onClick={() => handleDownloadAll(payment)}
                             disabled={downloading[payment.id]}
                             className={`flex items-center gap-2 text-xs font-medium transition-colors ${downloading[payment.id]
-                                ? 'text-gray-400 cursor-not-allowed'
-                                : 'text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300'
+                              ? 'text-gray-400 cursor-not-allowed'
+                              : 'text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300'
                               }`}
                           >
                             {downloading[payment.id] ? <Spinner /> : <DownloadIcon />}
@@ -365,7 +366,7 @@ export const PurchaseHistory = () => {
                             {payment.image1_url && (
                               <a href={payment.image1_url} target="_blank" rel="noopener noreferrer">
                                 <img
-                                  src={payment.image1_url}
+                                  src={getOptimizedImageUrl(payment.image1_url)}
                                   alt="Event Image 1"
                                   className="w-16 h-16 object-cover rounded border border-gray-300 dark:border-gray-600 hover:opacity-80 transition-opacity"
                                 />
@@ -374,7 +375,7 @@ export const PurchaseHistory = () => {
                             {payment.image2_url && (
                               <a href={payment.image2_url} target="_blank" rel="noopener noreferrer">
                                 <img
-                                  src={payment.image2_url}
+                                  src={getOptimizedImageUrl(payment.image2_url)}
                                   alt="Event Image 2"
                                   className="w-16 h-16 object-cover rounded border border-gray-300 dark:border-gray-600 hover:opacity-80 transition-opacity"
                                 />
@@ -402,8 +403,8 @@ export const PurchaseHistory = () => {
                               onClick={() => handleDownloadAll(payment)}
                               disabled={downloading[payment.id]}
                               className={`flex items-center gap-1 text-xs font-medium transition-colors ${downloading[payment.id]
-                                  ? 'text-gray-400 cursor-not-allowed'
-                                  : 'text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300'
+                                ? 'text-gray-400 cursor-not-allowed'
+                                : 'text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300'
                                 }`}
                             >
                               {downloading[payment.id] ? <Spinner /> : <DownloadIcon />}

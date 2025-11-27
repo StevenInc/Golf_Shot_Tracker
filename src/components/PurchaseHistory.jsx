@@ -104,9 +104,60 @@ export const PurchaseHistory = () => {
     }).format(amount)
   }
 
+  const [downloading, setDownloading] = useState({})
+
   const handleRefundClick = (payment) => {
     navigate('/refund', { state: { paymentData: payment } })
   }
+
+  const handleDownloadAll = async (payment) => {
+    if (downloading[payment.id]) return
+
+    try {
+      setDownloading(prev => ({ ...prev, [payment.id]: true }))
+
+      const files = [
+        { url: payment.video_url, name: `video_${payment.friendly_id || payment.id}.mp4` },
+        { url: payment.image1_url, name: `image1_${payment.friendly_id || payment.id}.jpg` },
+        { url: payment.image2_url, name: `image2_${payment.friendly_id || payment.id}.jpg` }
+      ].filter(f => f.url)
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i]
+        try {
+          const response = await fetch(file.url)
+          const blob = await response.blob()
+          const url = window.URL.createObjectURL(blob)
+          const link = document.createElement('a')
+          link.href = url
+          link.download = file.name
+          document.body.appendChild(link)
+          link.click()
+          document.body.removeChild(link)
+          window.URL.revokeObjectURL(url)
+
+          // Add a small delay between downloads
+          if (i < files.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 500))
+          }
+        } catch (err) {
+          console.error('Error downloading file:', err)
+          // Fallback to opening in new tab
+          window.open(file.url, '_blank')
+        }
+      }
+    } finally {
+      setDownloading(prev => ({ ...prev, [payment.id]: false }))
+    }
+  }
+
+  // Spinner SVG
+  const Spinner = () => (
+    <svg className="animate-spin h-4 w-4 text-current" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+    </svg>
+  )
 
   // Refund icon SVG
   const RefundIcon = () => (
@@ -121,6 +172,13 @@ export const PurchaseHistory = () => {
         d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
         clipRule="evenodd"
       />
+    </svg>
+  )
+
+  // Download icon SVG
+  const DownloadIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+      <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
     </svg>
   )
 
@@ -234,6 +292,21 @@ export const PurchaseHistory = () => {
                           </a>
                         )}
                       </div>
+                      {(payment.video_url || payment.image1_url || payment.image2_url) && (
+                        <div className="mt-3">
+                          <button
+                            onClick={() => handleDownloadAll(payment)}
+                            disabled={downloading[payment.id]}
+                            className={`flex items-center gap-2 text-xs font-medium transition-colors ${downloading[payment.id]
+                                ? 'text-gray-400 cursor-not-allowed'
+                                : 'text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300'
+                              }`}
+                          >
+                            {downloading[payment.id] ? <Spinner /> : <DownloadIcon />}
+                            <span>{downloading[payment.id] ? 'Downloading...' : 'Download All'}</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -321,6 +394,21 @@ export const PurchaseHistory = () => {
                                 <span className="text-[9px] font-bold text-white">VIDEO</span>
                               </a>
                             )}
+                          </div>
+                        )}
+                        {(payment.video_url || payment.image1_url || payment.image2_url) && (
+                          <div className="mt-2">
+                            <button
+                              onClick={() => handleDownloadAll(payment)}
+                              disabled={downloading[payment.id]}
+                              className={`flex items-center gap-1 text-xs font-medium transition-colors ${downloading[payment.id]
+                                  ? 'text-gray-400 cursor-not-allowed'
+                                  : 'text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300'
+                                }`}
+                            >
+                              {downloading[payment.id] ? <Spinner /> : <DownloadIcon />}
+                              <span>{downloading[payment.id] ? 'Downloading...' : 'Download All'}</span>
+                            </button>
                           </div>
                         )}
                       </td>

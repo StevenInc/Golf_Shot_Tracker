@@ -356,6 +356,11 @@ export const EventSignup = () => {
         throw new Error('Failed to upload selfie photo')
       }
 
+      const isFreeEvent = selectedEvent.price === 0
+      const paymentStatus = isFreeEvent ? 'paid' : 'pending'
+      // Generate a pseudo-intent ID for free events so we have something to track
+      const paymentIntentId = isFreeEvent ? `free_${Date.now()}_${Math.random().toString(36).substr(2, 9)}` : null
+
       // Always create a new registration (allow multiple purchases)
       const { data: registrationResult, error: insertError } = await supabase
         .from('event_registrations')
@@ -365,12 +370,51 @@ export const EventSignup = () => {
           course_id: selectedCourseId,
           nickname: nickname.trim(),
           selfie_image_url: imageUrl,
-          payment_status: 'pending'
+          payment_status: paymentStatus,
+          payment_intent_id: paymentIntentId
         })
         .select()
         .single()
 
       if (insertError) throw insertError
+
+      // If free event, record payment history and go straight to confirmation
+      if (isFreeEvent) {
+        // Insert payment history record for free event
+        const { error: historyError } = await supabase
+          .from('payment_history')
+          .insert({
+            user_id: user.id,
+            course_id: selectedCourseId,
+            event_id: selectedEventId,
+            payment_intent_id: paymentIntentId,
+            amount_paid: 0,
+            payment_date: new Date().toISOString()
+          })
+
+        if (historyError) {
+          console.error('Error creating payment history for free event:', historyError)
+          // Non-critical error, continue to confirmation
+        }
+
+        navigate('/payment-confirmation', {
+          state: {
+            registrationData: {
+              type: 'event',
+              registrationId: registrationResult.id,
+              courseId: selectedCourseId,
+              eventId: selectedEventId,
+              courseName: courses.find(c => c.id === selectedCourseId)?.name || '',
+              eventName: selectedEvent.name,
+              eventPrice: 0,
+              nickname: nickname.trim(),
+              selfieImageUrl: imageUrl,
+              friendlyId: registrationResult.friendly_id
+            }
+          }
+        })
+        return
+      }
 
       // Navigate to payments page with registration data
       navigate('/payments', {

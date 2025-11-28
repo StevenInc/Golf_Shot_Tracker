@@ -5,6 +5,7 @@ import { Login } from './components/Login'
 import { SignUp } from './components/SignUp'
 import { Home } from './components/Home'
 import { Help } from './components/Help'
+import { SubmitTicket } from './components/SubmitTicket'
 import { Dashboard } from './components/Dashboard'
 import { Profile } from './components/Profile'
 import { EventSignup } from './components/EventSignup'
@@ -91,6 +92,7 @@ function App() {
             <Route path="/" element={<HomeRedirect />} />
             <Route path="/home" element={<Home />} />
             <Route path="/help" element={<Help />} />
+            <Route path="/submit-ticket" element={<SubmitTicket />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignUpPage />} />
             <Route path="/forgot-password" element={

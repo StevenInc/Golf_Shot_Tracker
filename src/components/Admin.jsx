@@ -317,7 +317,7 @@ export const Admin = () => {
         // Search by email (case-insensitive partial match)
         const { data, error: profileError } = await supabase
           .from('user_profile')
-          .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+          .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, is_editor, created_at, updated_at')
           .ilike('email', `%${searchQuery.trim()}%`)
 
         if (profileError) throw profileError
@@ -330,7 +330,7 @@ export const Admin = () => {
         // Try exact match first
         const { data: exactMatch, error: exactError } = await supabase
           .from('user_profile')
-          .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+          .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, is_editor, created_at, updated_at')
           .eq('phone', formattedPhone)
 
         if (exactError) throw exactError
@@ -338,7 +338,7 @@ export const Admin = () => {
         // Try partial match if no exact match or if we want to include both
         const { data: partialMatch, error: partialError } = await supabase
           .from('user_profile')
-          .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+          .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, is_editor, created_at, updated_at')
           .ilike('phone', `%${rawQuery}%`)
 
         if (partialError) throw partialError
@@ -423,6 +423,42 @@ export const Admin = () => {
     }
   }
 
+  const toggleEditorStatus = async (userId, currentStatus) => {
+    try {
+      setUpdatingUsers(prev => new Set(prev).add(userId))
+      setError(null)
+
+      const newStatus = !currentStatus
+
+      const { data, error: updateError } = await supabase
+        .from('user_profile')
+        .update({ is_editor: newStatus })
+        .eq('id', userId)
+        .select()
+        .single()
+
+      if (updateError) throw updateError
+
+      // Update the user in the local state
+      setUsers(prevUsers =>
+        prevUsers.map(user =>
+          user.id === userId
+            ? { ...user, is_editor: newStatus }
+            : user
+        )
+      )
+    } catch (err) {
+      console.error('Error updating editor status:', err)
+      setError(`Failed to update editor status: ${err.message}`)
+    } finally {
+      setUpdatingUsers(prev => {
+        const next = new Set(prev)
+        next.delete(userId)
+        return next
+      })
+    }
+  }
+
   const handleFilter = async (filterType) => {
     try {
       setSearchLoading(true)
@@ -438,7 +474,7 @@ export const Admin = () => {
           // Fetch all admins
           const { data: admins, error: adminsError } = await supabase
             .from('user_profile')
-            .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+            .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, is_editor, created_at, updated_at')
             .eq('isadmin', true)
             .order('created_at', { ascending: false })
 
@@ -450,7 +486,7 @@ export const Admin = () => {
           // Fetch all ambassadors
           const { data: ambassadors, error: ambassadorsError } = await supabase
             .from('user_profile')
-            .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+            .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, is_editor, created_at, updated_at')
             .eq('isambassador', true)
             .order('created_at', { ascending: false })
 
@@ -476,7 +512,7 @@ export const Admin = () => {
           } else {
             const { data: clients, error: clientsError } = await supabase
               .from('user_profile')
-              .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+              .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, is_editor, created_at, updated_at')
               .in('id', paidUserIds)
               .order('created_at', { ascending: false })
 
@@ -501,7 +537,7 @@ export const Admin = () => {
           // Fetch all users that are not admins and not ambassadors
           const { data: allUsers, error: allUsersError } = await supabase
             .from('user_profile')
-            .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, created_at, updated_at')
+            .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, is_editor, created_at, updated_at')
             .eq('isadmin', false)
             .eq('isambassador', false)
             .order('created_at', { ascending: false })
@@ -728,6 +764,11 @@ export const Admin = () => {
                                     Ambassador
                                   </span>
                                 )}
+                                {userProfile.is_editor && (
+                                  <span className="px-2 py-1 text-xs font-semibold bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded whitespace-nowrap">
+                                    Editor
+                                  </span>
+                                )}
                               </div>
                             </div>
                             {userProfile.email && (
@@ -742,7 +783,7 @@ export const Admin = () => {
                             )}
                           </div>
                         </div>
-                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600">
+                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600 flex flex-col gap-2">
                           <button
                             onClick={() => toggleAmbassadorStatus(userProfile.id, userProfile.isambassador)}
                             disabled={updatingUsers.has(userProfile.id)}
@@ -756,6 +797,20 @@ export const Admin = () => {
                               : userProfile.isambassador
                                 ? 'Remove Ambassador'
                                 : 'Make Ambassador'}
+                          </button>
+                          <button
+                            onClick={() => toggleEditorStatus(userProfile.id, userProfile.is_editor)}
+                            disabled={updatingUsers.has(userProfile.id)}
+                            className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors ${userProfile.is_editor
+                              ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
+                              : 'bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 hover:bg-purple-200 dark:hover:bg-purple-800'
+                              } disabled:opacity-50 disabled:cursor-not-allowed`}
+                          >
+                            {updatingUsers.has(userProfile.id)
+                              ? 'Updating...'
+                              : userProfile.is_editor
+                                ? 'Remove Editor'
+                                : 'Make Editor'}
                           </button>
                         </div>
                         <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
@@ -844,6 +899,11 @@ export const Admin = () => {
                                   Ambassador
                                 </span>
                               )}
+                              {userProfile.is_editor && (
+                                <span className="px-2 py-1 text-xs font-semibold bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded">
+                                  Editor
+                                </span>
+                              )}
                               {!userProfile.isadmin && !userProfile.isambassador && (
                                 <span className="text-gray-500 dark:text-gray-400">User</span>
                               )}
@@ -856,20 +916,36 @@ export const Admin = () => {
                             {formatDate(userProfile.updated_at)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm">
-                            <button
-                              onClick={() => toggleAmbassadorStatus(userProfile.id, userProfile.isambassador)}
-                              disabled={updatingUsers.has(userProfile.id)}
-                              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${userProfile.isambassador
-                                ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
-                                : 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800'
-                                } disabled:opacity-50 disabled:cursor-not-allowed`}
-                            >
-                              {updatingUsers.has(userProfile.id)
-                                ? 'Updating...'
-                                : userProfile.isambassador
-                                  ? 'Remove Ambassador'
-                                  : 'Make Ambassador'}
-                            </button>
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => toggleAmbassadorStatus(userProfile.id, userProfile.isambassador)}
+                                disabled={updatingUsers.has(userProfile.id)}
+                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${userProfile.isambassador
+                                  ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
+                                  : 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800'
+                                  } disabled:opacity-50 disabled:cursor-not-allowed`}
+                              >
+                                {updatingUsers.has(userProfile.id)
+                                  ? 'Updating...'
+                                  : userProfile.isambassador
+                                    ? 'Remove Ambassador'
+                                    : 'Make Ambassador'}
+                              </button>
+                              <button
+                                onClick={() => toggleEditorStatus(userProfile.id, userProfile.is_editor)}
+                                disabled={updatingUsers.has(userProfile.id)}
+                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${userProfile.is_editor
+                                  ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800'
+                                  : 'bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 hover:bg-purple-200 dark:hover:bg-purple-800'
+                                  } disabled:opacity-50 disabled:cursor-not-allowed`}
+                              >
+                                {updatingUsers.has(userProfile.id)
+                                  ? 'Updating...'
+                                  : userProfile.is_editor
+                                    ? 'Remove Editor'
+                                    : 'Make Editor'}
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}

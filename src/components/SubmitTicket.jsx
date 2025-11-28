@@ -28,7 +28,7 @@ export const SubmitTicket = () => {
         setError(null)
 
         try {
-            const { error: submitError } = await supabase
+            const { data, error: submitError } = await supabase
                 .from('help_tickets')
                 .insert([
                     {
@@ -37,12 +37,17 @@ export const SubmitTicket = () => {
                         problem: formData.problem
                     }
                 ])
+                .select()
 
             if (submitError) throw submitError
 
-            // Success - navigate back to help with a success state or just alert
-            alert('Ticket submitted successfully!')
-            navigate('/help')
+            if (data && data[0]) {
+                navigate('/ticket-confirmation', { state: { ticketId: data[0].id } })
+            } else {
+                // Fallback if for some reason data isn't returned but no error
+                alert('Ticket submitted successfully!')
+                navigate('/help')
+            }
         } catch (err) {
             console.error('Error submitting ticket:', err)
             setError('Failed to submit ticket. Please try again.')

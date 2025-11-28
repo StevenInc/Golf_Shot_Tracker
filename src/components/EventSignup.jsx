@@ -216,19 +216,33 @@ export const EventSignup = () => {
         }
       }, 'image/jpeg', 0.9)
 
-      // Stop camera stream
+      // Stop camera stream explicitly
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop())
+        streamRef.current.getTracks().forEach(track => {
+          track.stop()
+          track.enabled = false
+        })
         streamRef.current = null
       }
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = null
+      }
+
       setIsCameraOpen(false)
     }
   }
 
   const cancelCamera = () => {
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop())
+      streamRef.current.getTracks().forEach(track => {
+        track.stop()
+        track.enabled = false
+      })
       streamRef.current = null
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null
     }
     setIsCameraOpen(false)
   }
@@ -410,8 +424,8 @@ export const EventSignup = () => {
               <div
                 onClick={handleSelfieClick}
                 className={`w-32 h-32 rounded-full bg-gray-200 dark:bg-gray-700 border-2 cursor-pointer transition-colors flex items-center justify-center overflow-hidden ${selfieError
-                    ? 'border-red-500 dark:border-red-500'
-                    : 'border-gray-300 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-600'
+                  ? 'border-red-500 dark:border-red-500'
+                  : 'border-gray-300 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-600'
                   }`}
               >
                 {selfieImageUrl ? (

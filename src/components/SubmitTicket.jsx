@@ -42,6 +42,20 @@ export const SubmitTicket = () => {
             if (submitError) throw submitError
 
             if (data && data[0]) {
+                // Notify admins asynchronously (don't block navigation)
+                fetch('/api/notify-admins', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        id: data[0].id,
+                        name: formData.name,
+                        phone: formData.phone_number,
+                        problem: formData.problem
+                    }),
+                }).catch(err => console.error('Failed to notify admins:', err))
+
                 navigate('/ticket-confirmation', { state: { ticketId: data[0].id } })
             } else {
                 // Fallback if for some reason data isn't returned but no error

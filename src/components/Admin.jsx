@@ -9,7 +9,7 @@ export const Admin = () => {
   const { profile, user, loading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [activeView, setActiveView] = useState('users') // 'users', 'events', or 'courses'
+  const [activeView, setActiveView] = useState('users') // 'users', 'events', 'courses', or 'tickets'
   const [searchQuery, setSearchQuery] = useState('')
   const [searchType, setSearchType] = useState('email') // 'email' or 'phone'
   const [users, setUsers] = useState([])
@@ -29,6 +29,9 @@ export const Admin = () => {
   const [editingCourse, setEditingCourse] = useState(null) // Course being edited
   const [editingCourseName, setEditingCourseName] = useState('')
   const [deletingCourses, setDeletingCourses] = useState(new Set()) // Track courses being deleted
+  const [tickets, setTickets] = useState([])
+  const [ticketsLoading, setTicketsLoading] = useState(false)
+  const [resolvingTickets, setResolvingTickets] = useState(new Set()) // Track tickets being resolved
 
 
   if (loading) {
@@ -73,6 +76,14 @@ export const Admin = () => {
   useEffect(() => {
     if (activeView === 'courses' && user) {
       loadCourses()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView, user])
+
+  // Load tickets when Tickets tab is active
+  useEffect(() => {
+    if (activeView === 'tickets' && user) {
+      loadTickets()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeView, user])
@@ -247,6 +258,57 @@ export const Admin = () => {
       setDeletingCourses(prev => {
         const next = new Set(prev)
         next.delete(courseId)
+        return next
+      })
+    }
+  }
+
+  const loadTickets = async () => {
+    try {
+      setTicketsLoading(true)
+      setError(null)
+
+      const { data, error: fetchError } = await supabase
+        .from('help_tickets')
+        .select('*')
+        .eq('is_open', true)
+        .order('created_at', { ascending: false })
+
+      if (fetchError) throw fetchError
+      setTickets(data || [])
+    } catch (err) {
+      console.error('Error loading tickets:', err)
+      setError(`Failed to load tickets: ${err.message}`)
+    } finally {
+      setTicketsLoading(false)
+    }
+  }
+
+  const handleResolveTicket = async (ticketId) => {
+    try {
+      setResolvingTickets(prev => new Set(prev).add(ticketId))
+      setError(null)
+
+      const { error: updateError } = await supabase
+        .from('help_tickets')
+        .update({
+          is_open: false,
+          closed_by: user.id,
+          closed_at: new Date().toISOString()
+        })
+        .eq('id', ticketId)
+
+      if (updateError) throw updateError
+
+      // Remove the ticket from the local state
+      setTickets(prevTickets => prevTickets.filter(t => t.id !== ticketId))
+    } catch (err) {
+      console.error('Error resolving ticket:', err)
+      setError(`Failed to resolve ticket: ${err.message}`)
+    } finally {
+      setResolvingTickets(prev => {
+        const next = new Set(prev)
+        next.delete(ticketId)
         return next
       })
     }
@@ -575,7 +637,7 @@ export const Admin = () => {
         </h2>
 
         {/* Menu Navigation */}
-        <div className="flex gap-3 mb-6 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex gap-3 mb-6 border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
           <button
             onClick={() => setActiveView('users')}
             className={`px-6 py-3 font-medium transition-colors border-b-2 ${activeView === 'users'
@@ -602,6 +664,15 @@ export const Admin = () => {
               }`}
           >
             Courses
+          </button>
+          <button
+            onClick={() => setActiveView('tickets')}
+            className={`px-6 py-3 font-medium transition-colors border-b-2 ${activeView === 'tickets'
+              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+              }`}
+          >
+            Tickets
           </button>
         </div>
 
@@ -1552,6 +1623,130 @@ export const Admin = () => {
                 </div>
               )
             })()}
+          </div>
+        )}
+
+        {/* Tickets View */}
+        {activeView === 'tickets' && (
+          <div className="mt-4">
+            <div className="flex justify-between items-center mb-4">
+              <p className="text-gray-600 dark:text-gray-400">
+                Manage open help tickets.
+              </p>
+            </div>
+
+            {error && (
+              <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+                {error}
+              </div>
+            )}
+
+            {ticketsLoading ? (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+                <p className="text-gray-600 dark:text-gray-400">Loading tickets...</p>
+              </div>
+            ) : tickets.length === 0 ? (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+                <p className="text-gray-600 dark:text-gray-400">No open tickets found.</p>
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+                {/* Mobile/Tablet Card Layout */}
+                <div className="lg:hidden space-y-4 p-4">
+                  {tickets.map((ticket) => (
+                    <div
+                      key={ticket.id}
+                      className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                              {ticket.name || 'Anonymous'}
+                            </h3>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                              {ticket.phone_number || 'No phone number'}
+                            </p>
+                            <p className="text-sm text-gray-900 dark:text-gray-100 mt-2 whitespace-pre-wrap">
+                              {ticket.problem}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
+                          <div className="flex justify-between items-center">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">Created:</span>
+                            <span className="text-xs text-gray-900 dark:text-gray-100">
+                              {formatDate(ticket.created_at)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600">
+                          <button
+                            onClick={() => handleResolveTicket(ticket.id)}
+                            disabled={resolvingTickets.has(ticket.id)}
+                            className="w-full px-3 py-2 text-sm font-medium bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {resolvingTickets.has(ticket.id) ? 'Resolving...' : 'Resolve'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table Layout */}
+                <div className="hidden lg:block overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead className="bg-gray-50 dark:bg-gray-700">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Name
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Phone
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-1/2">
+                          Problem
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Created
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                      {tickets.map((ticket) => (
+                        <tr key={ticket.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
+                            {ticket.name || 'Anonymous'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            {ticket.phone_number || 'N/A'}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100 whitespace-pre-wrap">
+                            {ticket.problem}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            {formatDate(ticket.created_at)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <button
+                              onClick={() => handleResolveTicket(ticket.id)}
+                              disabled={resolvingTickets.has(ticket.id)}
+                              className="px-3 py-1.5 text-xs font-medium bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {resolvingTickets.has(ticket.id) ? 'Resolving...' : 'Resolve'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

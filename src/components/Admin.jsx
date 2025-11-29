@@ -31,7 +31,9 @@ export const Admin = () => {
   const [deletingCourses, setDeletingCourses] = useState(new Set()) // Track courses being deleted
   const [tickets, setTickets] = useState([])
   const [ticketsLoading, setTicketsLoading] = useState(false)
+
   const [resolvingTickets, setResolvingTickets] = useState(new Set()) // Track tickets being resolved
+  const [openTicketCount, setOpenTicketCount] = useState(0)
 
 
   if (loading) {
@@ -87,6 +89,27 @@ export const Admin = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeView, user])
+
+  // Fetch open ticket count on mount
+  useEffect(() => {
+    if (user) {
+      fetchOpenTicketCount()
+    }
+  }, [user])
+
+  const fetchOpenTicketCount = async () => {
+    try {
+      const { count, error: countError } = await supabase
+        .from('help_tickets')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_open', true)
+
+      if (countError) throw countError
+      setOpenTicketCount(count || 0)
+    } catch (err) {
+      console.error('Error fetching ticket count:', err)
+    }
+  }
 
   const loadEvents = async () => {
     try {
@@ -276,6 +299,8 @@ export const Admin = () => {
 
       if (fetchError) throw fetchError
       setTickets(data || [])
+      // Update count as well since we have the data
+      setOpenTicketCount(data?.length || 0)
     } catch (err) {
       console.error('Error loading tickets:', err)
       setError(`Failed to load tickets: ${err.message}`)
@@ -302,6 +327,8 @@ export const Admin = () => {
 
       // Remove the ticket from the local state
       setTickets(prevTickets => prevTickets.filter(t => t.id !== ticketId))
+      // Decrement the count
+      setOpenTicketCount(prev => Math.max(0, prev - 1))
     } catch (err) {
       console.error('Error resolving ticket:', err)
       setError(`Failed to resolve ticket: ${err.message}`)
@@ -673,6 +700,11 @@ export const Admin = () => {
               }`}
           >
             Tickets
+            {openTicketCount > 0 && (
+              <span className="ml-2 px-2 py-0.5 text-xs font-bold bg-red-600 text-white rounded-full">
+                {openTicketCount}
+              </span>
+            )}
           </button>
         </div>
 

@@ -666,6 +666,20 @@ export const Admin = () => {
         {/* Menu Navigation */}
         <div className="flex gap-3 mb-6 border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
           <button
+            onClick={() => setActiveView('tickets')}
+            className={`px-6 py-3 font-medium transition-colors border-b-2 ${activeView === 'tickets'
+              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+              }`}
+          >
+            Tickets
+            {openTicketCount > 0 && (
+              <span className="ml-2 px-2 py-0.5 text-xs font-bold bg-red-600 text-white rounded-full">
+                {openTicketCount}
+              </span>
+            )}
+          </button>
+          <button
             onClick={() => setActiveView('users')}
             className={`px-6 py-3 font-medium transition-colors border-b-2 ${activeView === 'users'
               ? 'border-blue-600 text-blue-600 dark:text-blue-400'
@@ -691,20 +705,6 @@ export const Admin = () => {
               }`}
           >
             Courses
-          </button>
-          <button
-            onClick={() => setActiveView('tickets')}
-            className={`px-6 py-3 font-medium transition-colors border-b-2 ${activeView === 'tickets'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-              }`}
-          >
-            Tickets
-            {openTicketCount > 0 && (
-              <span className="ml-2 px-2 py-0.5 text-xs font-bold bg-red-600 text-white rounded-full">
-                {openTicketCount}
-              </span>
-            )}
           </button>
         </div>
 

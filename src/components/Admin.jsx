@@ -39,6 +39,7 @@ export const Admin = () => {
   const [refundSearchQuery, setRefundSearchQuery] = useState('')
   const [updatingRefunds, setUpdatingRefunds] = useState(new Set()) // Track refunds being updated
   const [pendingRefundCount, setPendingRefundCount] = useState(0)
+  const [refundStatusFilter, setRefundStatusFilter] = useState('pending') // 'pending', 'refunded', 'rejected'
 
 
   if (loading) {
@@ -95,13 +96,13 @@ export const Admin = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeView, user])
 
-  // Load refunds when Refunds tab is active
+  // Load refunds when Refunds tab is active or filter changes
   useEffect(() => {
     if (activeView === 'refunds' && user) {
       loadRefunds()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeView, user])
+  }, [activeView, user, refundStatusFilter])
 
   // Fetch open ticket count on mount
   useEffect(() => {
@@ -377,13 +378,15 @@ export const Admin = () => {
       const { data, error: fetchError } = await supabase
         .from('refund_requests')
         .select('*')
-        .eq('status', 'pending')
+        .eq('status', refundStatusFilter)
         .order('created_at', { ascending: false })
 
       if (fetchError) throw fetchError
       setRefunds(data || [])
-      // Update count as well since we have the data
-      setPendingRefundCount(data?.length || 0)
+      // Only update pending count if we're viewing pending refunds
+      if (refundStatusFilter === 'pending') {
+        setPendingRefundCount(data?.length || 0)
+      }
     } catch (err) {
       console.error('Error loading refunds:', err)
       setError(`Failed to load refunds: ${err.message}`)
@@ -1886,6 +1889,37 @@ export const Admin = () => {
               <p className="text-gray-600 dark:text-gray-400">
                 Manage refund requests.
               </p>
+            </div>
+
+            {/* Filter Submenu */}
+            <div className="mb-4 flex gap-4 border-b border-gray-200 dark:border-gray-700">
+              <button
+                onClick={() => setRefundStatusFilter('pending')}
+                className={`pb-2 px-1 font-medium transition-colors border-b-2 ${refundStatusFilter === 'pending'
+                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                    : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                  }`}
+              >
+                Pending
+              </button>
+              <button
+                onClick={() => setRefundStatusFilter('refunded')}
+                className={`pb-2 px-1 font-medium transition-colors border-b-2 ${refundStatusFilter === 'refunded'
+                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                    : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                  }`}
+              >
+                Refunded
+              </button>
+              <button
+                onClick={() => setRefundStatusFilter('rejected')}
+                className={`pb-2 px-1 font-medium transition-colors border-b-2 ${refundStatusFilter === 'rejected'
+                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                    : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                  }`}
+              >
+                Rejected
+              </button>
             </div>
 
             {error && (

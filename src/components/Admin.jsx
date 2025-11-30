@@ -38,6 +38,7 @@ export const Admin = () => {
   const [refundsLoading, setRefundsLoading] = useState(false)
   const [refundSearchQuery, setRefundSearchQuery] = useState('')
   const [updatingRefunds, setUpdatingRefunds] = useState(new Set()) // Track refunds being updated
+  const [pendingRefundCount, setPendingRefundCount] = useState(0)
 
 
   if (loading) {
@@ -106,6 +107,7 @@ export const Admin = () => {
   useEffect(() => {
     if (user) {
       fetchOpenTicketCount()
+      fetchPendingRefundCount()
     }
   }, [user])
 
@@ -120,6 +122,20 @@ export const Admin = () => {
       setOpenTicketCount(count || 0)
     } catch (err) {
       console.error('Error fetching ticket count:', err)
+    }
+  }
+
+  const fetchPendingRefundCount = async () => {
+    try {
+      const { count, error: countError } = await supabase
+        .from('refund_requests')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending')
+
+      if (countError) throw countError
+      setPendingRefundCount(count || 0)
+    } catch (err) {
+      console.error('Error fetching refund count:', err)
     }
   }
 
@@ -366,6 +382,8 @@ export const Admin = () => {
 
       if (fetchError) throw fetchError
       setRefunds(data || [])
+      // Update count as well since we have the data
+      setPendingRefundCount(data?.length || 0)
     } catch (err) {
       console.error('Error loading refunds:', err)
       setError(`Failed to load refunds: ${err.message}`)
@@ -392,6 +410,8 @@ export const Admin = () => {
 
       // Remove the refund from the local state since we only show pending refunds
       setRefunds(prevRefunds => prevRefunds.filter(refund => refund.id !== refundId))
+      // Decrement the count
+      setPendingRefundCount(prev => Math.max(0, prev - 1))
     } catch (err) {
       console.error('Error updating refund status:', err)
       setError(`Failed to update refund status: ${err.message}`)
@@ -750,6 +770,11 @@ export const Admin = () => {
               }`}
           >
             Refunds
+            {pendingRefundCount > 0 && (
+              <span className="ml-2 px-2 py-0.5 text-xs font-bold bg-red-600 text-white rounded-full">
+                {pendingRefundCount}
+              </span>
+            )}
           </button>
           <button
             onClick={() => setActiveView('users')}

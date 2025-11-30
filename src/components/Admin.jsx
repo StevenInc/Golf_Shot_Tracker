@@ -383,7 +383,8 @@ export const Admin = () => {
         .from('refund_requests')
         .update({
           status: newStatus,
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
+          updated_by: user.id
         })
         .eq('id', refundId)
 

@@ -34,6 +34,10 @@ export const Admin = () => {
 
   const [resolvingTickets, setResolvingTickets] = useState(new Set()) // Track tickets being resolved
   const [openTicketCount, setOpenTicketCount] = useState(0)
+  const [refunds, setRefunds] = useState([])
+  const [refundsLoading, setRefundsLoading] = useState(false)
+  const [refundSearchQuery, setRefundSearchQuery] = useState('')
+  const [updatingRefunds, setUpdatingRefunds] = useState(new Set()) // Track refunds being updated
 
 
   if (loading) {
@@ -86,6 +90,14 @@ export const Admin = () => {
   useEffect(() => {
     if (activeView === 'tickets' && user) {
       loadTickets()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView, user])
+
+  // Load refunds when Refunds tab is active
+  useEffect(() => {
+    if (activeView === 'refunds' && user) {
+      loadRefunds()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeView, user])
@@ -336,6 +348,62 @@ export const Admin = () => {
       setResolvingTickets(prev => {
         const next = new Set(prev)
         next.delete(ticketId)
+        return next
+      })
+    }
+  }
+
+  const loadRefunds = async () => {
+    try {
+      setRefundsLoading(true)
+      setError(null)
+
+      const { data, error: fetchError } = await supabase
+        .from('refund_requests')
+        .select('*')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+
+      if (fetchError) throw fetchError
+      setRefunds(data || [])
+    } catch (err) {
+      console.error('Error loading refunds:', err)
+      setError(`Failed to load refunds: ${err.message}`)
+    } finally {
+      setRefundsLoading(false)
+    }
+  }
+
+  const handleUpdateRefundStatus = async (refundId, newStatus) => {
+    try {
+      setUpdatingRefunds(prev => new Set(prev).add(refundId))
+      setError(null)
+
+      const { error: updateError } = await supabase
+        .from('refund_requests')
+        .update({
+          status: newStatus,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', refundId)
+
+      if (updateError) throw updateError
+
+      // Update the refund in the local state
+      setRefunds(prevRefunds =>
+        prevRefunds.map(refund =>
+          refund.id === refundId
+            ? { ...refund, status: newStatus }
+            : refund
+        )
+      )
+    } catch (err) {
+      console.error('Error updating refund status:', err)
+      setError(`Failed to update refund status: ${err.message}`)
+    } finally {
+      setUpdatingRefunds(prev => {
+        const next = new Set(prev)
+        next.delete(refundId)
         return next
       })
     }
@@ -678,6 +746,15 @@ export const Admin = () => {
                 {openTicketCount}
               </span>
             )}
+          </button>
+          <button
+            onClick={() => setActiveView('refunds')}
+            className={`px-6 py-3 font-medium transition-colors border-b-2 ${activeView === 'refunds'
+              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+              }`}
+          >
+            Refunds
           </button>
           <button
             onClick={() => setActiveView('users')}
@@ -1781,31 +1858,198 @@ export const Admin = () => {
             )}
           </div>
         )}
-      </div>
 
-      {/* Image Modal */}
-      {selectedImage && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-75 p-4"
-          onClick={() => setSelectedImage(null)}
-        >
-          <div className="relative max-w-4xl max-h-full">
-            <button
-              className="absolute top-4 right-4 text-white hover:text-gray-300 text-4xl font-bold z-10 bg-black bg-opacity-50 rounded-full w-10 h-10 flex items-center justify-center"
-              onClick={() => setSelectedImage(null)}
-              aria-label="Close modal"
-            >
-              ×
-            </button>
-            <img
-              src={selectedImage}
-              alt="Profile"
-              className="max-w-full max-h-[90vh] rounded-lg shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            />
+        {/* Refunds View */}
+        {activeView === 'refunds' && (
+          <div className="mt-4">
+            <div className="flex justify-between items-center mb-4">
+              <p className="text-gray-600 dark:text-gray-400">
+                Manage refund requests.
+              </p>
+            </div>
+
+            {error && (
+              <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+                {error}
+              </div>
+            )}
+
+            {refundsLoading ? (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+                <p className="text-gray-600 dark:text-gray-400">Loading refund requests...</p>
+              </div>
+            ) : refunds.length === 0 ? (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+                <p className="text-gray-600 dark:text-gray-400">No refund requests found.</p>
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+                {/* Mobile/Tablet Card Layout */}
+                <div className="lg:hidden space-y-4 p-4">
+                  {refunds.map((refund) => (
+                    <div
+                      key={refund.id}
+                      className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                              {refund.event_name}
+                            </h3>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                              {refund.course_name}
+                            </p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                              {formatCurrency(refund.amount)}
+                            </p>
+                            <p className="text-sm text-gray-900 dark:text-gray-100 mt-2">
+                              Reason: {refund.reason}
+                            </p>
+                            <div className="mt-2">
+                              <span className={`px-2 py-1 text-xs font-semibold rounded-full ${refund.status === 'refunded' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                                refund.status === 'rejected' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                                  'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                                }`}>
+                                {refund.status.charAt(0).toUpperCase() + refund.status.slice(1)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
+                          <div className="flex justify-between items-center">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">Date:</span>
+                            <span className="text-xs text-gray-900 dark:text-gray-100">
+                              {formatDate(refund.created_at)}
+                            </span>
+                          </div>
+                        </div>
+                        {refund.status === 'pending' && (
+                          <div className="pt-2 border-t border-gray-200 dark:border-gray-600 flex gap-2">
+                            <button
+                              onClick={() => handleUpdateRefundStatus(refund.id, 'refunded')}
+                              disabled={updatingRefunds.has(refund.id)}
+                              className="flex-1 px-3 py-2 text-sm font-medium bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              Refund
+                            </button>
+                            <button
+                              onClick={() => handleUpdateRefundStatus(refund.id, 'rejected')}
+                              disabled={updatingRefunds.has(refund.id)}
+                              className="flex-1 px-3 py-2 text-sm font-medium bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table Layout */}
+                <div className="hidden lg:block overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead className="bg-gray-50 dark:bg-gray-700">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Date
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Event / Course
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Amount
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Reason
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Status
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                      {refunds.map((refund) => (
+                        <tr key={refund.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            {formatDate(refund.created_at)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
+                            <div>{refund.event_name}</div>
+                            <div className="text-xs text-gray-500 dark:text-gray-400">{refund.course_name}</div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            {formatCurrency(refund.amount)}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100 whitespace-pre-wrap max-w-xs truncate" title={refund.reason}>
+                            {refund.reason}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <span className={`px-2 py-1 text-xs font-semibold rounded-full ${refund.status === 'refunded' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                              refund.status === 'rejected' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                                'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                              }`}>
+                              {refund.status.charAt(0).toUpperCase() + refund.status.slice(1)}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            {refund.status === 'pending' && (
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => handleUpdateRefundStatus(refund.id, 'refunded')}
+                                  disabled={updatingRefunds.has(refund.id)}
+                                  className="px-3 py-1.5 text-xs font-medium bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  Refund
+                                </button>
+                                <button
+                                  onClick={() => handleUpdateRefundStatus(refund.id, 'rejected')}
+                                  disabled={updatingRefunds.has(refund.id)}
+                                  className="px-3 py-1.5 text-xs font-medium bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+
+        {/* Image Modal */}
+        {selectedImage && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-75 p-4"
+            onClick={() => setSelectedImage(null)}
+          >
+            <div className="relative max-w-4xl max-h-full">
+              <button
+                className="absolute top-4 right-4 text-white hover:text-gray-300 text-4xl font-bold z-10 bg-black bg-opacity-50 rounded-full w-10 h-10 flex items-center justify-center"
+                onClick={() => setSelectedImage(null)}
+                aria-label="Close modal"
+              >
+                ×
+              </button>
+              <img
+                src={selectedImage}
+                alt="Profile"
+                className="max-w-full max-h-[90vh] rounded-lg shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

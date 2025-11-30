@@ -9,7 +9,7 @@ export const Admin = () => {
   const { profile, user, loading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [activeView, setActiveView] = useState('users') // 'users', 'events', 'courses', or 'tickets'
+  const [activeView, setActiveView] = useState('users') // 'users', 'events', 'courses', 'tickets', 'refunds', or 'sales'
   const [searchQuery, setSearchQuery] = useState('')
   const [searchType, setSearchType] = useState('email') // 'email' or 'phone'
   const [users, setUsers] = useState([])
@@ -40,6 +40,9 @@ export const Admin = () => {
   const [updatingRefunds, setUpdatingRefunds] = useState(new Set()) // Track refunds being updated
   const [pendingRefundCount, setPendingRefundCount] = useState(0)
   const [refundStatusFilter, setRefundStatusFilter] = useState('pending') // 'pending', 'refunded', 'rejected'
+  const [salesHistory, setSalesHistory] = useState([])
+  const [salesLoading, setSalesLoading] = useState(false)
+  const [salesSearchQuery, setSalesSearchQuery] = useState('')
 
 
   if (loading) {
@@ -60,15 +63,32 @@ export const Admin = () => {
     if (location.state?.activeView) {
       const targetView = location.state.activeView
       setActiveView(targetView)
-      // Reload events if returning to events view
-      if (targetView === 'events' && user) {
+
+      // Handle search trigger from Sales History navigation
+      if (location.state.triggerSearch && location.state.searchQuery) {
+        const query = location.state.searchQuery
+        const type = location.state.searchType || 'phone'
+
+        setSearchQuery(query)
+        setSearchType(type)
+
+        // Execute search immediately
+        executeSearch(query, type)
+
+        // Clear the state to avoid re-triggering
+        window.history.replaceState({}, document.title)
+      } else if (targetView === 'events' && user) {
+        // Reload events if returning to events view
         // Use setTimeout to ensure state update happens first
         setTimeout(() => {
           loadEvents()
         }, 0)
+        // Clear the state to avoid setting it again on next render
+        window.history.replaceState({}, document.title)
+      } else {
+        // Clear the state to avoid setting it again on next render
+        window.history.replaceState({}, document.title)
       }
-      // Clear the state to avoid setting it again on next render
-      window.history.replaceState({}, document.title)
     }
   }, [location.state, user])
 
@@ -103,6 +123,14 @@ export const Admin = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeView, user, refundStatusFilter])
+
+  // Load sales history when Sales tab is active
+  useEffect(() => {
+    if (activeView === 'sales' && user) {
+      loadSalesHistory()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView, user])
 
   // Fetch open ticket count on mount
   useEffect(() => {
@@ -428,6 +456,66 @@ export const Admin = () => {
   }
 
 
+  const loadSalesHistory = async () => {
+    try {
+      setSalesLoading(true)
+      setError(null)
+
+      // 1. Fetch payment history with course and event info
+      const { data: payments, error: fetchError } = await supabase
+        .from('payment_history')
+        .select(`
+          id,
+          payment_date,
+          amount_paid,
+          user_id,
+          course:course_id (
+            id,
+            name
+          ),
+          events:event_id (
+            id,
+            name
+          )
+        `)
+        .order('payment_date', { ascending: false })
+
+      if (fetchError) throw fetchError
+
+      if (!payments || payments.length === 0) {
+        setSalesHistory([])
+        return
+      }
+
+      // 2. Fetch user profiles for these payments
+      const userIds = [...new Set(payments.map(p => p.user_id))]
+
+      const { data: profiles, error: profileError } = await supabase
+        .from('user_profile')
+        .select('id, phone, first_name, last_name, nick_name, email')
+        .in('id', userIds)
+
+      if (profileError) throw profileError
+
+      // 3. Merge data
+      const profileMap = new Map(profiles.map(p => [p.id, p]))
+
+      const mergedHistory = payments.map(payment => ({
+        ...payment,
+        user_profile: profileMap.get(payment.user_id) || null
+      }))
+
+      setSalesHistory(mergedHistory)
+    } catch (err) {
+      console.error('Error loading sales history:', err)
+      setError(`Failed to load sales history: ${err.message}`)
+    } finally {
+      setSalesLoading(false)
+    }
+  }
+
+
+
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -472,10 +560,8 @@ export const Admin = () => {
     }))
   }
 
-  const handleSearch = async (e) => {
-    e.preventDefault()
-
-    if (!searchQuery.trim()) {
+  const executeSearch = async (query, type) => {
+    if (!query.trim()) {
       setError('Please enter a phone number or email')
       return
     }
@@ -488,19 +574,19 @@ export const Admin = () => {
       // Query user_profile table
       let profiles = []
 
-      if (searchType === 'email') {
+      if (type === 'email') {
         // Search by email (case-insensitive partial match)
         const { data, error: profileError } = await supabase
           .from('user_profile')
           .select('id, nick_name, first_name, last_name, email, phone, isadmin, isambassador, is_editor, created_at, updated_at')
-          .ilike('email', `%${searchQuery.trim()}%`)
+          .ilike('email', `%${query.trim()}%`)
 
         if (profileError) throw profileError
         profiles = data || []
       } else {
         // For phone search, try both formatted and raw input
-        const formattedPhone = formatPhoneNumber(searchQuery.trim())
-        const rawQuery = searchQuery.trim()
+        const formattedPhone = formatPhoneNumber(query.trim())
+        const rawQuery = query.trim()
 
         // Try exact match first
         const { data: exactMatch, error: exactError } = await supabase
@@ -540,6 +626,11 @@ export const Admin = () => {
     } finally {
       setSearchLoading(false)
     }
+  }
+
+  const handleSearch = async (e) => {
+    e.preventDefault()
+    await executeSearch(searchQuery, searchType)
   }
 
   const formatDate = (dateString) => {
@@ -805,6 +896,15 @@ export const Admin = () => {
               }`}
           >
             Courses
+          </button>
+          <button
+            onClick={() => setActiveView('sales')}
+            className={`px-6 py-3 font-medium transition-colors border-b-2 ${activeView === 'sales'
+              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+              }`}
+          >
+            Sales History
           </button>
         </div>
 
@@ -1758,6 +1858,217 @@ export const Admin = () => {
           </div>
         )}
 
+        {/* Sales History View */}
+        {activeView === 'sales' && (
+          <div className="mt-4">
+            <div className="flex justify-between items-center mb-4">
+              <p className="text-gray-600 dark:text-gray-400">
+                View all paid event registrations.
+              </p>
+            </div>
+
+            {/* Search */}
+            <div className="mb-6">
+              <input
+                type="text"
+                value={salesSearchQuery}
+                onChange={(e) => setSalesSearchQuery(e.target.value)}
+                placeholder="Search by phone, name, email, course, or event..."
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            {error && (
+              <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+                {error}
+              </div>
+            )}
+
+            {salesLoading ? (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+                <p className="text-gray-600 dark:text-gray-400">Loading sales history...</p>
+              </div>
+            ) : salesHistory.length === 0 ? (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
+                <p className="text-gray-600 dark:text-gray-400">No sales history found.</p>
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+                {/* Mobile/Tablet Card Layout */}
+                <div className="lg:hidden space-y-4 p-4">
+                  {salesHistory
+                    .filter(sale => {
+                      if (!salesSearchQuery) return true
+                      const query = salesSearchQuery.toLowerCase()
+                      const phone = sale.user_profile?.phone || ''
+                      const email = sale.user_profile?.email || ''
+                      const name = `${sale.user_profile?.first_name || ''} ${sale.user_profile?.last_name || ''} ${sale.user_profile?.nick_name || ''}`.toLowerCase()
+                      const courseName = sale.course?.name?.toLowerCase() || ''
+                      const eventName = sale.events?.name?.toLowerCase() || ''
+
+                      return phone.includes(query) ||
+                        email.toLowerCase().includes(query) ||
+                        name.includes(query) ||
+                        courseName.includes(query) ||
+                        eventName.includes(query)
+                    })
+                    .map((sale) => (
+                      <div
+                        key={sale.id}
+                        className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1 min-w-0">
+                              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                                {sale.events?.name || 'Unknown Event'}
+                              </h3>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">
+                                {sale.course?.name || 'Unknown Course'}
+                              </p>
+                              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                {formatCurrency(sale.amount_paid)}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
+                            <div className="flex justify-between items-center">
+                              <span className="text-xs text-gray-500 dark:text-gray-400">Date:</span>
+                              <span className="text-xs text-gray-900 dark:text-gray-100">
+                                {formatDate(sale.payment_date)}
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <span className="text-xs text-gray-500 dark:text-gray-400">Customer:</span>
+                              <span className="text-xs text-gray-900 dark:text-gray-100">
+                                {getUserDisplayName(sale.user_profile || {})}
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <span className="text-xs text-gray-500 dark:text-gray-400">Phone:</span>
+                              <button
+                                onClick={() => {
+                                  if (sale.user_profile?.phone) {
+                                    // Navigate to users tab and search for this phone number
+                                    setActiveView('users')
+                                    setSearchType('phone')
+                                    setSearchQuery(sale.user_profile.phone)
+                                    // We need to trigger the search, but state updates are async.
+                                    // We'll handle this by passing state in navigation or using a separate effect
+                                    // For now, let's just set the state and let the user click search or trigger it via effect
+                                    // Actually, we can just call handleSearch if we extract the logic, but handleSearch uses state.
+                                    // Let's use the location state hack to trigger it
+                                    navigate('.', {
+                                      state: {
+                                        activeView: 'users',
+                                        searchQuery: sale.user_profile.phone,
+                                        searchType: 'phone',
+                                        triggerSearch: true
+                                      },
+                                      replace: true
+                                    })
+                                  }
+                                }}
+                                className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                              >
+                                {sale.user_profile?.phone || 'N/A'}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+
+                {/* Desktop Table Layout */}
+                <div className="hidden lg:block overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead className="bg-gray-50 dark:bg-gray-700">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Date Paid
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Course Name
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Event Name
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Customer
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Phone Number
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                          Amount
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                      {salesHistory
+                        .filter(sale => {
+                          if (!salesSearchQuery) return true
+                          const query = salesSearchQuery.toLowerCase()
+                          const phone = sale.user_profile?.phone || ''
+                          const email = sale.user_profile?.email || ''
+                          const name = `${sale.user_profile?.first_name || ''} ${sale.user_profile?.last_name || ''} ${sale.user_profile?.nick_name || ''}`.toLowerCase()
+                          const courseName = sale.course?.name?.toLowerCase() || ''
+                          const eventName = sale.events?.name?.toLowerCase() || ''
+
+                          return phone.includes(query) ||
+                            email.toLowerCase().includes(query) ||
+                            name.includes(query) ||
+                            courseName.includes(query) ||
+                            eventName.includes(query)
+                        })
+                        .map((sale) => (
+                          <tr key={sale.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                              {formatDate(sale.payment_date)}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                              {sale.course?.name || 'N/A'}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                              {sale.events?.name || 'N/A'}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                              {getUserDisplayName(sale.user_profile || {})}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm">
+                              <button
+                                onClick={() => {
+                                  if (sale.user_profile?.phone) {
+                                    navigate('.', {
+                                      state: {
+                                        activeView: 'users',
+                                        searchQuery: sale.user_profile.phone,
+                                        searchType: 'phone',
+                                        triggerSearch: true
+                                      },
+                                      replace: true
+                                    })
+                                  }
+                                }}
+                                className="text-blue-600 dark:text-blue-400 hover:underline"
+                              >
+                                {sale.user_profile?.phone || 'N/A'}
+                              </button>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                              {formatCurrency(sale.amount_paid)}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Tickets View */}
         {activeView === 'tickets' && (
           <div className="mt-4">
@@ -1896,8 +2207,8 @@ export const Admin = () => {
               <button
                 onClick={() => setRefundStatusFilter('pending')}
                 className={`pb-2 px-1 font-medium transition-colors border-b-2 ${refundStatusFilter === 'pending'
-                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                    : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                  ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                  : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                   }`}
               >
                 Pending
@@ -1905,8 +2216,8 @@ export const Admin = () => {
               <button
                 onClick={() => setRefundStatusFilter('refunded')}
                 className={`pb-2 px-1 font-medium transition-colors border-b-2 ${refundStatusFilter === 'refunded'
-                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                    : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                  ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                  : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                   }`}
               >
                 Refunded
@@ -1914,8 +2225,8 @@ export const Admin = () => {
               <button
                 onClick={() => setRefundStatusFilter('rejected')}
                 className={`pb-2 px-1 font-medium transition-colors border-b-2 ${refundStatusFilter === 'rejected'
-                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                    : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                  ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                  : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                   }`}
               >
                 Rejected

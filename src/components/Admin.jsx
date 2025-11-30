@@ -389,14 +389,8 @@ export const Admin = () => {
 
       if (updateError) throw updateError
 
-      // Update the refund in the local state
-      setRefunds(prevRefunds =>
-        prevRefunds.map(refund =>
-          refund.id === refundId
-            ? { ...refund, status: newStatus }
-            : refund
-        )
-      )
+      // Remove the refund from the local state since we only show pending refunds
+      setRefunds(prevRefunds => prevRefunds.filter(refund => refund.id !== refundId))
     } catch (err) {
       console.error('Error updating refund status:', err)
       setError(`Failed to update refund status: ${err.message}`)

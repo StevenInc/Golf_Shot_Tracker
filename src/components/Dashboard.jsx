@@ -187,6 +187,25 @@ export const Dashboard = () => {
               </div>
             </div>
           )}
+          <div
+            key="network-button"
+            className="group relative bg-gray-400 dark:bg-gray-600 text-white font-medium rounded-lg p-6 shadow-lg opacity-75 cursor-not-allowed"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xl font-bold mb-2">NMYSG Network</h3>
+                <p className="text-gray-200 dark:text-gray-300">Coming Soon</p>
+              </div>
+              <svg
+                className="w-8 h-8"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+              </svg>
+            </div>
+          </div>
         </div>
       </div>
     </div>

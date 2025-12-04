@@ -334,7 +334,7 @@ export const EditorDashboard = () => {
                                     </div>
                                 )}
 
-                                {reg.video_url && (
+                                {reg.video_url && reg.image1_url && reg.image2_url && (
                                     <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-600">
                                         <button
                                             onClick={() => handleNotify(reg.id)}

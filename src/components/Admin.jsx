@@ -1052,27 +1052,25 @@ export const Admin = () => {
                             />
                           )}
                           <div className="flex-1 min-w-0">
-                            <div className="flex flex-wrap items-start gap-2 mb-1">
-                              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words">
-                                {getUserDisplayName(userProfile)}
-                              </p>
-                              <div className="flex gap-2 flex-shrink-0">
-                                {userProfile.isadmin && (
-                                  <span className="px-2 py-1 text-xs font-semibold bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded whitespace-nowrap">
-                                    Admin
-                                  </span>
-                                )}
-                                {userProfile.isambassador && (
-                                  <span className="px-2 py-1 text-xs font-semibold bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded whitespace-nowrap">
-                                    Ambassador
-                                  </span>
-                                )}
-                                {userProfile.is_editor && (
-                                  <span className="px-2 py-1 text-xs font-semibold bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded whitespace-nowrap">
-                                    Editor
-                                  </span>
-                                )}
-                              </div>
+                            <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words mb-1">
+                              {getUserDisplayName(userProfile)}
+                            </p>
+                            <div className="flex flex-wrap items-start gap-1.5 mb-1">
+                              {userProfile.isadmin && (
+                                <span className="px-1.5 py-0.5 text-xs font-semibold bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded whitespace-nowrap">
+                                  Admin
+                                </span>
+                              )}
+                              {userProfile.isambassador && (
+                                <span className="px-1.5 py-0.5 text-xs font-semibold bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded whitespace-nowrap">
+                                  Ambassador
+                                </span>
+                              )}
+                              {userProfile.is_editor && (
+                                <span className="px-1.5 py-0.5 text-xs font-semibold bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded whitespace-nowrap">
+                                  Editor
+                                </span>
+                              )}
                             </div>
                             {userProfile.email && (
                               <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 break-words">

@@ -194,9 +194,9 @@ export const Payments = () => {
 
   // Determine if user has profile data for Header
   const hasProfileData = profile?.first_name &&
-                         profile?.last_name &&
-                         profile?.nick_name &&
-                         profile?.email
+    profile?.last_name &&
+    profile?.nick_name &&
+    profile?.email
 
   // Check if this is an event registration payment
   const isEventPayment = location.state?.type === 'event'
@@ -243,6 +243,27 @@ export const Payments = () => {
         throw new Error(data.error || 'Failed to confirm payment')
       }
 
+      // Send notification email to info@
+      try {
+        await fetch('/api/notify-signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            eventName: eventData?.eventName,
+            courseName: eventData?.courseName,
+            userName: `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || eventData?.nickname,
+            userEmail: user.email,
+            userPhone: profile?.phone || '',
+            amount: amount,
+            registrationId: eventData?.registrationId,
+            paymentStatus: 'Paid'
+          })
+        })
+      } catch (notifyError) {
+        console.error('Failed to send signup notification:', notifyError)
+        // Continue flow even if notification fails
+      }
+
       // Navigate to payment confirmation
       navigate('/payment-confirmation', {
         state: eventData
@@ -271,120 +292,120 @@ export const Payments = () => {
       <Header hasProfile={hasProfileData} />
       <div className="flex items-center justify-center p-3 md:p-4 min-h-[calc(100vh-4rem)]">
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 md:p-6 max-w-2xl w-full">
-        <div className="mb-4 md:mb-6">
-          <h2 className="text-2xl md:text-3xl font-bold mb-2 text-gray-900 dark:text-gray-100">
-            Complete Registration
-          </h2>
-          <p className="text-sm md:text-base text-gray-600 dark:text-gray-400">
-            Complete your event registration by processing payment.
-          </p>
-        </div>
-
-        {error && (
-          <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
-            {error}
-          </div>
-        )}
-
-        {/* Event Registration Details */}
-        {isEventPayment && eventData && (
-          <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-            <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100">
-              Registration Details
-            </h3>
-            <div className="space-y-2">
-              <p className="text-gray-700 dark:text-gray-300">
-                <span className="font-semibold">Event:</span> {eventData.eventName}
-              </p>
-              <p className="text-gray-700 dark:text-gray-300">
-                <span className="font-semibold">Course:</span> {eventData.courseName}
-              </p>
-              <p className="text-gray-700 dark:text-gray-300">
-                <span className="font-semibold">Nickname:</span> {eventData.nickname}
-              </p>
-            </div>
-          </div>
-        )}
-
-
-        {/* Payment Method Selection - Currently only Card is supported */}
-        {paymentMethod === 'card' && (
           <div className="mb-4 md:mb-6">
-            <h3 className="text-base md:text-lg font-semibold mb-3 md:mb-4 text-gray-900 dark:text-gray-100">
-              Payment Details
-            </h3>
-            {amount && amount > 0 ? (
-              <Elements stripe={stripePromise}>
-                <PaymentForm
-                  amount={amount}
-                  isEventPayment={isEventPayment}
-                  eventData={eventData}
-                  onSuccess={handlePaymentSuccess}
-                  onError={handlePaymentError}
-                />
-              </Elements>
-            ) : (
-              <p className="text-gray-600 dark:text-gray-400">
-                Please review your order to proceed with payment.
-              </p>
-            )}
+            <h2 className="text-2xl md:text-3xl font-bold mb-2 text-gray-900 dark:text-gray-100">
+              Complete Registration
+            </h2>
+            <p className="text-sm md:text-base text-gray-600 dark:text-gray-400">
+              Complete your event registration by processing payment.
+            </p>
           </div>
-        )}
 
-        {/* Order Summary */}
-        {eventData && (
-          <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-            <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100">
-              Order Summary
-            </h3>
-            <div className="space-y-2">
-              <div className="flex justify-between text-gray-700 dark:text-gray-300">
-                <span>{eventData.eventName}</span>
-                <span>${amount}</span>
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-300 rounded">
+              {error}
+            </div>
+          )}
+
+          {/* Event Registration Details */}
+          {isEventPayment && eventData && (
+            <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+              <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100">
+                Registration Details
+              </h3>
+              <div className="space-y-2">
+                <p className="text-gray-700 dark:text-gray-300">
+                  <span className="font-semibold">Event:</span> {eventData.eventName}
+                </p>
+                <p className="text-gray-700 dark:text-gray-300">
+                  <span className="font-semibold">Course:</span> {eventData.courseName}
+                </p>
+                <p className="text-gray-700 dark:text-gray-300">
+                  <span className="font-semibold">Nickname:</span> {eventData.nickname}
+                </p>
               </div>
-              <div className="border-t border-gray-300 dark:border-gray-600 pt-2 mt-2">
-                <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-gray-100">
-                  <span>Total</span>
+            </div>
+          )}
+
+
+          {/* Payment Method Selection - Currently only Card is supported */}
+          {paymentMethod === 'card' && (
+            <div className="mb-4 md:mb-6">
+              <h3 className="text-base md:text-lg font-semibold mb-3 md:mb-4 text-gray-900 dark:text-gray-100">
+                Payment Details
+              </h3>
+              {amount && amount > 0 ? (
+                <Elements stripe={stripePromise}>
+                  <PaymentForm
+                    amount={amount}
+                    isEventPayment={isEventPayment}
+                    eventData={eventData}
+                    onSuccess={handlePaymentSuccess}
+                    onError={handlePaymentError}
+                  />
+                </Elements>
+              ) : (
+                <p className="text-gray-600 dark:text-gray-400">
+                  Please review your order to proceed with payment.
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Order Summary */}
+          {eventData && (
+            <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+              <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100">
+                Order Summary
+              </h3>
+              <div className="space-y-2">
+                <div className="flex justify-between text-gray-700 dark:text-gray-300">
+                  <span>{eventData.eventName}</span>
                   <span>${amount}</span>
+                </div>
+                <div className="border-t border-gray-300 dark:border-gray-600 pt-2 mt-2">
+                  <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-gray-100">
+                    <span>Total</span>
+                    <span>${amount}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Action Buttons */}
-        {paymentMethod !== 'card' && (
-          <div className="space-y-3">
+          {/* Action Buttons */}
+          {paymentMethod !== 'card' && (
+            <div className="space-y-3">
+              <button
+                disabled={true}
+                className="w-full px-6 py-3 bg-gray-400 text-white font-medium rounded-lg cursor-not-allowed opacity-50"
+              >
+                {paymentMethod === 'google' ? 'Google Pay' : 'Apple Pay'} - Coming Soon
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaymentMethod('card')}
+                className="w-full px-6 py-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+              >
+                Use Credit/Debit Card Instead
+              </button>
+            </div>
+          )}
+
+          {paymentMethod !== 'card' && (
             <button
-              disabled={true}
-              className="w-full px-6 py-3 bg-gray-400 text-white font-medium rounded-lg cursor-not-allowed opacity-50"
+              onClick={() => navigate('/eventSignup')}
+              disabled={loading}
+              className="w-full px-6 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors mt-3"
             >
-              {paymentMethod === 'google' ? 'Google Pay' : 'Apple Pay'} - Coming Soon
+              Cancel
             </button>
-            <button
-              type="button"
-              onClick={() => setPaymentMethod('card')}
-              className="w-full px-6 py-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-            >
-              Use Credit/Debit Card Instead
-            </button>
-          </div>
-        )}
+          )}
 
-        {paymentMethod !== 'card' && (
-          <button
-            onClick={() => navigate('/eventSignup')}
-            disabled={loading}
-            className="w-full px-6 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors mt-3"
-          >
-            Cancel
-          </button>
-        )}
-
-        <p className="mt-4 text-xs text-center text-gray-500 dark:text-gray-400">
-          By continuing, you agree to our Terms of Service and Privacy Policy.
-          Your payment information is secure and encrypted.
-        </p>
+          <p className="mt-4 text-xs text-center text-gray-500 dark:text-gray-400">
+            By continuing, you agree to our Terms of Service and Privacy Policy.
+            Your payment information is secure and encrypted.
+          </p>
         </div>
       </div>
     </div>

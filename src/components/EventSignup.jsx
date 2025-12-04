@@ -397,6 +397,27 @@ export const EventSignup = () => {
           // Non-critical error, continue to confirmation
         }
 
+        // Send notification email to info@
+        try {
+          await fetch('/api/notify-signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              eventName: selectedEvent.name,
+              courseName: courses.find(c => c.id === selectedCourseId)?.name || '',
+              userName: `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || nickname,
+              userEmail: user.email,
+              userPhone: profile?.phone || '',
+              amount: 0,
+              registrationId: registrationResult.id,
+              paymentStatus: 'Free'
+            })
+          })
+        } catch (notifyError) {
+          console.error('Failed to send signup notification:', notifyError)
+          // Continue flow even if notification fails
+        }
+
         navigate('/payment-confirmation', {
           state: {
             registrationData: {

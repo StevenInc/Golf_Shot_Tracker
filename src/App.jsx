@@ -11,6 +11,7 @@ import { Dashboard } from './components/Dashboard'
 import { Profile } from './components/Profile'
 import { EventSignup } from './components/EventSignup'
 import { PurchaseHistory } from './components/PurchaseHistory'
+import { MyContent } from './components/MyContent'
 import { RefundForm } from './components/RefundForm'
 import { Ambassador } from './components/Ambassador'
 import { Admin } from './components/Admin'
@@ -145,6 +146,7 @@ function App() {
               <Route path="/profile" element={<Profile />} />
               <Route path="/eventSignup" element={<EventSignup />} />
               <Route path="/purchaseHistory" element={<PurchaseHistory />} />
+              <Route path="/myContent" element={<MyContent />} />
               <Route path="/refund" element={<RefundForm />} />
               <Route path="/ambassador" element={<Ambassador />} />
               <Route path="/admin" element={<Admin />} />

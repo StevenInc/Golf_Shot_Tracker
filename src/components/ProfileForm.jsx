@@ -2,9 +2,9 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
-import { formatPhoneForDisplay, cleanPhoneNumber } from '../lib/phoneUtils'
+import { formatPhoneForDisplay, cleanPhoneNumber, formatPhoneNumber } from '../lib/phoneUtils'
 
-export const ProfileForm = () => {
+export const ProfileForm = ({ userId: targetUserId }) => {
   const { user, profile, updateProfile } = useAuth()
   const navigate = useNavigate()
   const fileInputRef = useRef(null)
@@ -23,10 +23,55 @@ export const ProfileForm = () => {
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [targetProfile, setTargetProfile] = useState(null)
+  const [loadingProfile, setLoadingProfile] = useState(false)
 
-  // Load existing profile data when component mounts or profile changes
+  const isEditingOtherUser = targetUserId && targetUserId !== user?.id
+  const effectiveUserId = targetUserId || user?.id
+
+  // Check if user has permission to edit
   useEffect(() => {
-    if (profile) {
+    if (isEditingOtherUser && !profile?.isadmin) {
+      setError('You do not have permission to edit this profile')
+      navigate('/dashboard')
+    }
+  }, [isEditingOtherUser, profile?.isadmin, navigate])
+
+  // Load target user's profile if editing another user
+  useEffect(() => {
+    if (isEditingOtherUser && targetUserId) {
+      setLoadingProfile(true)
+      const loadTargetProfile = async () => {
+        const { data, error: fetchError } = await supabase
+          .from('user_profile')
+          .select('*')
+          .eq('id', targetUserId)
+          .single()
+
+        if (fetchError) {
+          setError(`Failed to load profile: ${fetchError.message}`)
+          setLoadingProfile(false)
+          return
+        }
+
+        if (data) {
+          setTargetProfile(data)
+          setFirstName(data.first_name || '')
+          setLastName(data.last_name || '')
+          setNickName(data.nick_name || '')
+          setEmail(data.email || '')
+          setPhone(data.phone || '')
+          setProfileImageUrl(data.selfie_image_url || null)
+        }
+        setLoadingProfile(false)
+      }
+      loadTargetProfile()
+    }
+  }, [targetUserId, isEditingOtherUser])
+
+  // Load existing profile data when component mounts or profile changes (for own profile)
+  useEffect(() => {
+    if (!isEditingOtherUser && profile) {
       setFirstName(profile.first_name || '')
       setLastName(profile.last_name || '')
       setNickName(profile.nick_name || '')
@@ -34,7 +79,7 @@ export const ProfileForm = () => {
       setPhone(profile.phone || '')
       setProfileImageUrl(profile.selfie_image_url || null)
     }
-  }, [profile])
+  }, [profile, isEditingOtherUser])
 
   // Set up video stream when modal opens
   useEffect(() => {
@@ -103,7 +148,10 @@ export const ProfileForm = () => {
 
     try {
       // Upload profile photo if a new one was selected
-      let imageUrl = profile?.selfie_image_url || null
+      let imageUrl = isEditingOtherUser
+        ? (targetProfile?.selfie_image_url || null)
+        : (profile?.selfie_image_url || null)
+
       if (profileImageFile) {
         imageUrl = await uploadProfilePhoto()
         if (!imageUrl) {
@@ -113,25 +161,63 @@ export const ProfileForm = () => {
         }
       }
 
-      const { error: updateError } = await updateProfile({
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        nickName: nickName.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        selfieImageUrl: imageUrl,
-      })
+      if (isEditingOtherUser) {
+        // Update another user's profile (admin only)
+        const formattedPhone = phone ? formatPhoneNumber(phone) : targetProfile?.phone || ''
 
-      if (updateError) {
-        setError(updateError.message)
-        setLoading(false)
+        const profileUpdate = {
+          id: targetUserId,
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+          nick_name: nickName.trim(),
+          email: email.trim(),
+          phone: formattedPhone,
+        }
+
+        if (imageUrl !== undefined) {
+          profileUpdate.selfie_image_url = imageUrl
+        }
+
+        const { error: updateError } = await supabase
+          .from('user_profile')
+          .update(profileUpdate)
+          .eq('id', targetUserId)
+          .select()
+          .single()
+
+        if (updateError) {
+          setError(updateError.message)
+          setLoading(false)
+        } else {
+          setSuccess(true)
+          setLoading(false)
+          // Navigate back to admin page after successful profile update
+          setTimeout(() => {
+            navigate('/admin', { state: { activeView: 'users' } })
+          }, 1000)
+        }
       } else {
-        setSuccess(true)
-        setLoading(false)
-        // Navigate to dashboard after successful profile completion
-        setTimeout(() => {
-          navigate('/dashboard')
-        }, 1000)
+        // Update own profile
+        const { error: updateError } = await updateProfile({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          nickName: nickName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          selfieImageUrl: imageUrl,
+        })
+
+        if (updateError) {
+          setError(updateError.message)
+          setLoading(false)
+        } else {
+          setSuccess(true)
+          setLoading(false)
+          // Navigate to dashboard after successful profile completion
+          setTimeout(() => {
+            navigate('/dashboard')
+          }, 1000)
+        }
       }
     } catch (err) {
       console.error('Error updating profile:', err)
@@ -207,7 +293,7 @@ export const ProfileForm = () => {
   }
 
   const uploadProfilePhoto = async () => {
-    if (!profileImageFile || !user) return null
+    if (!profileImageFile || !effectiveUserId) return null
 
     try {
       if (!profileImageFile.type.startsWith('image/')) {
@@ -220,7 +306,7 @@ export const ProfileForm = () => {
       }
 
       const fileExt = profileImageFile.name.split('.').pop() || 'jpg'
-      const fileName = `${user.id}/profile-${Date.now()}.${fileExt}`
+      const fileName = `${effectiveUserId}/profile-${Date.now()}.${fileExt}`
       const filePath = `${fileName}`
 
       const { data, error } = await supabase.storage
@@ -255,10 +341,18 @@ export const ProfileForm = () => {
     }
   }
 
+  if (loadingProfile) {
+    return (
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div className="text-gray-900 dark:text-gray-100">Loading profile...</div>
+      </div>
+    )
+  }
+
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
       <h2 className="text-2xl font-bold mb-4 text-gray-900 dark:text-gray-100">
-        Profile Information
+        {isEditingOtherUser ? 'Edit User Profile' : 'Profile Information'}
       </h2>
 
       {success && (

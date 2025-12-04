@@ -144,6 +144,7 @@ function App() {
             >
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/profile/:userId" element={<Profile />} />
               <Route path="/eventSignup" element={<EventSignup />} />
               <Route path="/purchaseHistory" element={<PurchaseHistory />} />
               <Route path="/myContent" element={<MyContent />} />

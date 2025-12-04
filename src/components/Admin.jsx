@@ -1088,6 +1088,12 @@ export const Admin = () => {
                         </div>
                         <div className="pt-2 border-t border-gray-200 dark:border-gray-600 flex flex-col gap-2">
                           <button
+                            onClick={() => navigate(`/profile/${userProfile.id}`)}
+                            className="w-full px-3 py-2 text-sm font-medium rounded-md transition-colors bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            Edit
+                          </button>
+                          <button
                             onClick={() => toggleAmbassadorStatus(userProfile.id, userProfile.isambassador)}
                             disabled={updatingUsers.has(userProfile.id)}
                             className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors ${userProfile.isambassador
@@ -1220,6 +1226,12 @@ export const Admin = () => {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm">
                             <div className="flex gap-2">
+                              <button
+                                onClick={() => navigate(`/profile/${userProfile.id}`)}
+                                className="px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-blue-600 hover:bg-blue-700 text-white"
+                              >
+                                Edit
+                              </button>
                               <button
                                 onClick={() => toggleAmbassadorStatus(userProfile.id, userProfile.isambassador)}
                                 disabled={updatingUsers.has(userProfile.id)}

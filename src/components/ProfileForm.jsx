@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
+import { formatPhoneForDisplay, cleanPhoneNumber } from '../lib/phoneUtils'
 
 export const ProfileForm = () => {
   const { user, profile, updateProfile } = useAuth()
@@ -15,6 +16,7 @@ export const ProfileForm = () => {
   const [lastName, setLastName] = useState('')
   const [nickName, setNickName] = useState('')
   const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [profileImageUrl, setProfileImageUrl] = useState(null)
   const [profileImageFile, setProfileImageFile] = useState(null)
   const [isCameraOpen, setIsCameraOpen] = useState(false)
@@ -29,6 +31,7 @@ export const ProfileForm = () => {
       setLastName(profile.last_name || '')
       setNickName(profile.nick_name || '')
       setEmail(profile.email || '')
+      setPhone(profile.phone || '')
       setProfileImageUrl(profile.selfie_image_url || null)
     }
   }, [profile])
@@ -115,6 +118,7 @@ export const ProfileForm = () => {
         lastName: lastName.trim(),
         nickName: nickName.trim(),
         email: email.trim(),
+        phone: phone.trim(),
         selfieImageUrl: imageUrl,
       })
 
@@ -311,34 +315,34 @@ export const ProfileForm = () => {
 
           <div className="flex-1">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              First Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="firstName"
-              type="text"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              required
-              placeholder="John"
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <div>
-            <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Last Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="lastName"
-              type="text"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              required
-              placeholder="Doe"
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+              <div>
+                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  First Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="firstName"
+                  type="text"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  required
+                  placeholder="John"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Last Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="lastName"
+                  type="text"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  required
+                  placeholder="Doe"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -369,6 +373,24 @@ export const ProfileForm = () => {
             onChange={(e) => setEmail(e.target.value)}
             required
             placeholder="john.doe@example.com"
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Phone Number
+          </label>
+          <input
+            id="phone"
+            type="tel"
+            value={formatPhoneForDisplay(phone)}
+            onChange={(e) => {
+              // Store only digits, but display formatted
+              const cleaned = cleanPhoneNumber(e.target.value)
+              setPhone(cleaned)
+            }}
+            placeholder="(555) 123-4567"
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
